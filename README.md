@@ -1,5 +1,9 @@
 # Medical Camp Management Database
 
+## Complete Project Report
+
+The complete project report is available in [PROJECT_REPORT.md](PROJECT_REPORT.md).
+
 Database-only foundation for the **Smart Event Planning Platform with Resource Coordination System**, focused on medical camp management.
 
 ## Database structure
