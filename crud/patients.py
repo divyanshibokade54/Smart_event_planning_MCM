@@ -132,6 +132,7 @@ def get_registration_by_id(db: Session, registration_id: int) -> PatientRegistra
 def get_all_registrations(
     db: Session,
     camp_id: int | None = None,
+    patient_id: int | None = None,
     patient_type: PatientType | None = None,
     status: RegistrationStatus | None = None,
     limit: int = 100,
@@ -141,6 +142,8 @@ def get_all_registrations(
     statement = select(PatientRegistration).order_by(PatientRegistration.registered_at).limit(limit).offset(offset)
     if camp_id is not None:
         statement = statement.where(PatientRegistration.camp_id == camp_id)
+    if patient_id is not None:
+        statement = statement.where(PatientRegistration.patient_id == patient_id)
     if patient_type is not None:
         statement = statement.where(PatientRegistration.patient_type == patient_type)
     if status is not None:

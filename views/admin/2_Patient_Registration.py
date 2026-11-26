@@ -3,8 +3,8 @@
 import pandas as pd
 import streamlit as st
 
-from crud.camps import get_all_camps
-from crud.patients import (
+from modules.patient_management import (
+    get_all_camps,
     create_patient,
     create_registration,
     delete_patient,
@@ -15,10 +15,12 @@ from crud.patients import (
     update_registration,
 )
 from database.models import Gender, PatientType, RegistrationStatus
+from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+require_role("ADMIN")
 st.title("Patient Registration")
 
 db = get_session()

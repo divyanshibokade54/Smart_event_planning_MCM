@@ -1,0 +1,47 @@
+"""Patient's own registrations and queue tokens."""
+
+import pandas as pd
+import streamlit as st
+
+from modules.patient_management import get_own_registrations, get_own_tokens
+from utils.auth_guard import require_role
+from utils.db_session import get_session
+
+
+st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+require_role("PATIENT")
+patient_id = st.session_state.get("patient_id")
+st.title("My Registrations")
+if patient_id is None:
+    st.warning("No patient profile is linked to this account.")
+    st.stop()
+db = get_session()
+try:
+    registrations = get_own_registrations(db, patient_id, patient_id)
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {
+                    "ID": item.id,
+                    "Camp ID": item.camp_id,
+                    "Type": item.patient_type.value,
+                    "Status": item.status.value,
+                    "Registered": item.registered_at,
+                }
+                for item in registrations
+            ]
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+    tokens = get_own_tokens(db, patient_id, patient_id)
+    st.subheader("My Tokens")
+    st.dataframe(
+        pd.DataFrame(
+            [{"Token": item.token_number, "Camp ID": item.camp_id, "Status": item.status.value} for item in tokens]
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+finally:
+    db.close()

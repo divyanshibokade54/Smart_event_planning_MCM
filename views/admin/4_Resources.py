@@ -3,8 +3,8 @@
 import pandas as pd
 import streamlit as st
 
-from crud.camps import get_all_camps
-from crud.resources import (
+from modules.resource_management import (
+    get_all_camps,
     create_resource,
     create_resource_allocation,
     delete_resource,
@@ -13,10 +13,12 @@ from crud.resources import (
     update_resource,
 )
 from database.models import ResourceCategory
+from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+require_role("ADMIN", "COORDINATOR")
 st.title("Resource Coordination")
 
 

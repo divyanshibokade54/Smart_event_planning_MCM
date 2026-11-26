@@ -5,7 +5,7 @@ from datetime import date, time
 import pandas as pd
 import streamlit as st
 
-from crud.camps import (
+from modules.camp_management import (
     create_camp,
     create_location,
     delete_camp,
@@ -16,10 +16,12 @@ from crud.camps import (
     update_location,
 )
 from database.models import CampStatus
+from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+require_role("ADMIN", "COORDINATOR")
 st.title("Camps and Locations")
 
 

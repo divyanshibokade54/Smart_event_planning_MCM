@@ -1,10 +1,16 @@
+from pathlib import Path
 import os
 
 
-class Settings:
-    """Small database configuration object with no extra dependency."""
+PROJECT_ROOT = Path(__file__).resolve().parent
+DEFAULT_DB = PROJECT_ROOT / "medical_camp.db"
 
-    database_url = os.getenv("DATABASE_URL", "sqlite:///./medical_camp.db")
+
+class Settings:
+    database_url = os.getenv(
+        "DATABASE_URL",
+        f"sqlite:///{DEFAULT_DB.as_posix()}",
+    )
 
 
 settings = Settings()

@@ -5,8 +5,7 @@ from datetime import date, time
 import pandas as pd
 import streamlit as st
 
-from crud.camps import get_all_camps
-from crud.doctors import (
+from modules.doctor_management import (
     create_availability,
     create_doctor,
     create_doctor_allocation,
@@ -19,10 +18,12 @@ from crud.doctors import (
     update_doctor,
     update_specialization,
 )
+from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+require_role("ADMIN")
 st.title("Doctor Management")
 
 db = get_session()

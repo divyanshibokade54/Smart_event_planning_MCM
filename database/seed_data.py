@@ -37,6 +37,7 @@ from database.models import (
     User,
     UserRole,
 )
+from services.auth_service import hash_password
 
 
 def _first(db, model, *conditions):
@@ -110,13 +111,13 @@ def seed() -> None:
         today = date.today()
 
         user_specs = [
-            ("Admin User", "admin@medicalcamp.local", UserRole.ADMIN),
-            ("Dr. Ananya Rao", "doctor@medicalcamp.local", UserRole.DOCTOR),
-            ("Camp Coordinator", "coordinator@medicalcamp.local", UserRole.COORDINATOR),
-            ("Camp Attendee", "attendee@medicalcamp.local", UserRole.ATTENDEE),
+            ("Admin User", "admin@medicalcamp.local", UserRole.ADMIN, "+919800000001", "admin123"),
+            ("Dr. Ananya Rao", "doctor@medicalcamp.local", UserRole.DOCTOR, "+919800000002", "doctor123"),
+            ("Camp Coordinator", "coordinator@medicalcamp.local", UserRole.COORDINATOR, "+919800000003", "coord123"),
+            ("Demo Patient", "patient@medicalcamp.local", UserRole.PATIENT, "+919800000004", "patient123"),
         ]
         users = {}
-        for full_name, email, role in user_specs:
+        for full_name, email, role, phone, password in user_specs:
             users[role] = _get_or_create(
                 db,
                 User,
@@ -124,9 +125,9 @@ def seed() -> None:
                 {
                     "full_name": full_name,
                     "email": email,
-                    "password_hash": "seeded-demo-password-hash",
+                    "password_hash": hash_password(password),
                     "role": role,
-                    "phone": "+919800000001",
+                    "phone": phone,
                     "is_active": True,
                 },
             )
@@ -254,6 +255,12 @@ def seed() -> None:
                 },
             )
             patients.append(patient)
+
+        linked_patient = _first(db, Patient, Patient.user_id == users[UserRole.PATIENT].id)
+        demo_patient = linked_patient or patients[0]
+        if demo_patient.user_id is None:
+            demo_patient.user_id = users[UserRole.PATIENT].id
+            demo_patient.email = users[UserRole.PATIENT].email
 
         ongoing_camp = camps["Women and Child Health Camp"]
         completed_camp = camps["Rural Health Outreach Camp"]

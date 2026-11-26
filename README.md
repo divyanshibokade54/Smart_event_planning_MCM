@@ -120,3 +120,37 @@ Open Alerts: 1
 3. Add a specialization, doctor, availability record, and camp allocation.
 4. Add a resource, verify low-stock highlighting, and allocate it to a camp.
 5. Return to the home page and verify that the dashboard values reflect the database changes.
+
+## Phase B1: Authentication and role-based access
+
+Phase B1 adds a login boundary around the Streamlit application. Passwords are never stored as plain text; `services/auth_service.py` stores a random salt and a PBKDF2-HMAC-SHA256 hash in the form `salt$hash`.
+
+The roles are `ADMIN`, `COORDINATOR`, `DOCTOR`, and `PATIENT`. The earlier `ATTENDEE` role is replaced by `PATIENT`; because this phase is recreating seed-only data, no old production rows need to be migrated. A patient account is linked to one row in `patients` through `patients.user_id`, and patient email is stored in `patients.email`.
+
+The application now uses `st.navigation` and displays role-specific menus:
+
+- Admin: dashboard, camps, patient registration, doctors, resources, and user management.
+- Coordinator: dashboard, camps, and resources.
+- Doctor: dashboard plus placeholder queue and consultation pages for B3.
+- Patient: dashboard, own profile, available camps, own registrations/tokens, and notifications.
+
+Navigation hides pages, while `utils/auth_guard.py` also checks the role at the top of every view. Patient services check ownership before returning patient data. The old active pages were moved with `git mv` into `views/admin/`; the old `pages/` directory has no active Python pages (its stale ignored `__pycache__` is left untouched).
+
+Demo accounts created by the seed script:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@medicalcamp.local` | `admin123` |
+| Coordinator | `coordinator@medicalcamp.local` | `coord123` |
+| Doctor | `doctor@medicalcamp.local` | `doctor123` |
+| Patient | `patient@medicalcamp.local` | `patient123` |
+
+Run the application after resetting the seed-only database:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+python -m database.reset_db --seed
+python -m streamlit run app.py
+```
+
+The reset command requires the exact confirmation word `RESET`. The current B1 tests cover successful login, wrong-password failure, privileged-account protection, password change, and prevention of cross-patient profile access.

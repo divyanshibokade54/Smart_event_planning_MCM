@@ -28,7 +28,7 @@ class UserRole(str, Enum):
     ADMIN = "ADMIN"
     DOCTOR = "DOCTOR"
     COORDINATOR = "COORDINATOR"
-    ATTENDEE = "ATTENDEE"
+    PATIENT = "PATIENT"
 
 
 class CampStatus(str, Enum):
@@ -119,13 +119,14 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    role: Mapped[UserRole] = mapped_column(SqlEnum(UserRole), default=UserRole.ATTENDEE, index=True)
+    role: Mapped[UserRole] = mapped_column(SqlEnum(UserRole), default=UserRole.PATIENT, index=True)
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     created_camps: Mapped[list["MedicalCamp"]] = relationship(back_populates="creator")
     doctor_profiles: Mapped[list["Doctor"]] = relationship(back_populates="user")
+    patient_profile: Mapped["Patient | None"] = relationship(back_populates="user", uselist=False)
     raised_alerts: Mapped[list["EmergencyAlert"]] = relationship(back_populates="raised_by_user")
     alert_notifications: Mapped[list["AlertNotification"]] = relationship(back_populates="recipient_user")
 
@@ -184,6 +185,8 @@ class Patient(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(30), index=True)
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), unique=True, nullable=True, index=True)
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     gender: Mapped[Gender | None] = mapped_column(SqlEnum(Gender), nullable=True)
     blood_group: Mapped[str | None] = mapped_column(String(5), nullable=True)
@@ -191,6 +194,7 @@ class Patient(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     registrations: Mapped[list["PatientRegistration"]] = relationship(back_populates="patient")
+    user: Mapped[User | None] = relationship(back_populates="patient_profile")
 
 
 class PatientRegistration(Base):

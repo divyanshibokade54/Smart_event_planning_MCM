@@ -49,6 +49,7 @@ def get_token_by_id(db: Session, token_id: int) -> Token | None:
 def get_all_tokens(
     db: Session,
     camp_id: int | None = None,
+    registration_id: int | None = None,
     status: TokenStatus | None = None,
     priority: TokenPriority | None = None,
     limit: int = 100,
@@ -58,6 +59,8 @@ def get_all_tokens(
     statement = select(Token).order_by(Token.token_number).limit(limit).offset(offset)
     if camp_id is not None:
         statement = statement.where(Token.camp_id == camp_id)
+    if registration_id is not None:
+        statement = statement.where(Token.registration_id == registration_id)
     if status is not None:
         statement = statement.where(Token.status == status)
     if priority is not None:
