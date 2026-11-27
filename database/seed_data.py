@@ -10,6 +10,7 @@ from database.models import (
     Admission,
     AlertNotification,
     Bed,
+    CampType,
     CampStatus,
     Consultation,
     Doctor,
@@ -22,8 +23,10 @@ from database.models import (
     Location,
     MedicalCamp,
     Patient,
+    PatientMedicalHistory,
     PatientRegistration,
     PatientType,
+    RegistrationIntake,
     RegistrationStatus,
     Resource,
     ResourceAllocation,
@@ -103,6 +106,27 @@ def _create_registration_if_missing(
     return registration
 
 
+def _create_intake_if_missing(db, registration: PatientRegistration, index: int) -> RegistrationIntake:
+    """Create one repeatable intake record for a seeded registration."""
+    intake = _first(db, RegistrationIntake, RegistrationIntake.registration_id == registration.id)
+    if intake is None:
+        intake = RegistrationIntake(
+            registration_id=registration.id,
+            current_symptoms="Routine screening and consultation",
+            symptom_duration_days=index % 5,
+            severity=5 if index % 17 == 0 else 2 + index % 3,
+            temperature="98.6 F",
+            blood_pressure="120/80",
+            is_pregnant=True if index % 13 == 0 else None,
+            emergency_contact_name="Family Contact",
+            emergency_contact_phone=f"+91910000{index + 1:04d}",
+            consent_to_notifications=True,
+        )
+        db.add(intake)
+        db.flush()
+    return intake
+
+
 def seed() -> None:
     """Insert the complete demonstration dataset without duplicates."""
     initialize_database()
@@ -147,13 +171,13 @@ def seed() -> None:
             )
 
         camp_specs = [
-            ("Community Wellness Camp", locations["Community Health Center"], today + timedelta(days=14), CampStatus.PLANNED),
-            ("Women and Child Health Camp", locations["City School Hall"], today, CampStatus.ONGOING),
-            ("Rural Health Outreach Camp", locations["Rural Primary Health Center"], today - timedelta(days=7), CampStatus.COMPLETED),
-            ("Emergency Relief Camp", locations["Community Health Center"], today + timedelta(days=30), CampStatus.CANCELLED),
+            ("Community Wellness Camp", locations["Community Health Center"], today + timedelta(days=14), CampStatus.PLANNED, CampType.GENERAL, "Bengaluru"),
+            ("Women and Child Health Camp", locations["City School Hall"], today, CampStatus.ONGOING, CampType.WOMENS_HEALTH, "Mangaluru"),
+            ("Rural Health Outreach Camp", locations["Rural Primary Health Center"], today - timedelta(days=7), CampStatus.COMPLETED, CampType.GENERAL, "Mysuru"),
+            ("Emergency Relief Camp", locations["Community Health Center"], today + timedelta(days=30), CampStatus.CANCELLED, CampType.CARDIAC, "Bengaluru"),
         ]
         camps = {}
-        for name, location, camp_date, status in camp_specs:
+        for name, location, camp_date, status, camp_type, target_city in camp_specs:
             camps[name] = _get_or_create(
                 db,
                 MedicalCamp,
@@ -166,6 +190,8 @@ def seed() -> None:
                     "end_time": time(16, 0),
                     "capacity": 100,
                     "status": status,
+                    "camp_type": camp_type,
+                    "target_city": target_city,
                     "location_id": location.id,
                     "created_by": users[UserRole.COORDINATOR].id,
                 },
@@ -256,6 +282,21 @@ def seed() -> None:
             )
             patients.append(patient)
 
+            _get_or_create(
+                db,
+                PatientMedicalHistory,
+                (PatientMedicalHistory.patient_id == patient.id,),
+                {
+                    "patient_id": patient.id,
+                    "chronic_conditions": "None reported" if index % 4 else "Mild hypertension",
+                    "allergies": "No known allergies",
+                    "current_medications": "None",
+                    "past_surgeries": "None",
+                    "family_history": "No significant history reported",
+                    "blood_group": patient.blood_group,
+                },
+            )
+
         linked_patient = _first(db, Patient, Patient.user_id == users[UserRole.PATIENT].id)
         demo_patient = linked_patient or patients[0]
         if demo_patient.user_id is None:
@@ -292,6 +333,7 @@ def seed() -> None:
             )
 
         for index, registration in enumerate(ongoing_registrations):
+            _create_intake_if_missing(db, registration, index)
             if _first(db, Token, Token.registration_id == registration.id) is None:
                 priority = TokenPriority.URGENT if index % 10 == 0 else TokenPriority.NORMAL
                 status = TokenStatus.COMPLETED if index < 2 else TokenStatus.IN_CONSULTATION if index == 2 else TokenStatus.WAITING
@@ -308,6 +350,7 @@ def seed() -> None:
                 )
 
         for index, registration in enumerate(completed_registrations):
+            _create_intake_if_missing(db, registration, index + len(ongoing_registrations))
             if _first(db, Consultation, Consultation.registration_id == registration.id) is None:
                 db.add(
                     Consultation(

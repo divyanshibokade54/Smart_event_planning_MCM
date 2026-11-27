@@ -15,7 +15,7 @@ from modules.camp_management import (
     update_camp,
     update_location,
 )
-from database.models import CampStatus
+from database.models import CampStatus, CampType
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
@@ -33,6 +33,8 @@ def camp_rows(camps):
             "Name": camp.name,
             "Date": camp.camp_date,
             "Status": camp.status.value,
+            "Type": camp.camp_type.value,
+            "Target city": camp.target_city,
             "Capacity": camp.capacity,
             "Location ID": camp.location_id,
         }
@@ -102,6 +104,8 @@ try:
             end_time = st.time_input("End time", value=time(16, 0))
             capacity = st.number_input("Patient capacity", min_value=1, value=100)
             camp_status = st.selectbox("Status", list(CampStatus), format_func=lambda item: item.value)
+            camp_type = st.selectbox("Camp type", list(CampType), format_func=lambda item: item.value)
+            target_city = st.text_input("Target city")
             camp_location_label = st.selectbox("Location", list(location_options))
             create_camp_clicked = st.form_submit_button("Create camp")
         if create_camp_clicked:
@@ -115,6 +119,8 @@ try:
                     end_time=end_time,
                     capacity=capacity,
                     status=camp_status,
+                    camp_type=camp_type,
+                    target_city=target_city or None,
                     location_id=location_options[camp_location_label],
                 )
                 st.success("Medical camp created successfully.")
@@ -138,10 +144,25 @@ try:
                 index=list(CampStatus).index(selected_camp.status),
                 format_func=lambda item: item.value,
             )
+            edit_camp_type = st.selectbox(
+                "Camp type",
+                list(CampType),
+                index=list(CampType).index(selected_camp.camp_type),
+                format_func=lambda item: item.value,
+            )
+            edit_target_city = st.text_input("Target city", value=selected_camp.target_city or "")
             save_camp_clicked = st.form_submit_button("Save camp")
         if save_camp_clicked:
             try:
-                update_camp(db, selected_camp_id, name=edit_camp_name, capacity=edit_capacity, status=edit_status)
+                update_camp(
+                    db,
+                    selected_camp_id,
+                    name=edit_camp_name,
+                    capacity=edit_capacity,
+                    status=edit_status,
+                    camp_type=edit_camp_type,
+                    target_city=edit_target_city or None,
+                )
                 st.success("Camp updated successfully.")
                 st.rerun()
             except ValueError as exc:

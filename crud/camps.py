@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from crud._utils import remove, save
 from database.models import (
+    CampType,
     CampStatus,
     Location,
     MedicalCamp,
@@ -64,6 +65,8 @@ def create_camp(
     end_time: time | None = None,
     capacity: int = 100,
     status: CampStatus = CampStatus.PLANNED,
+    camp_type: CampType = CampType.GENERAL,
+    target_city: str | None = None,
     created_by: int | None = None,
 ) -> MedicalCamp:
     """Create a camp after validating its location and capacity."""
@@ -80,6 +83,8 @@ def create_camp(
         end_time=end_time,
         capacity=capacity,
         status=status,
+        camp_type=camp_type,
+        target_city=target_city,
         created_by=created_by,
     )
     return save(db, camp, "Camp could not be created")

@@ -40,6 +40,17 @@ class CampStatus(str, Enum):
     CANCELLED = "CANCELLED"
 
 
+class CampType(str, Enum):
+    """Medical focus of a camp."""
+
+    GENERAL = "GENERAL"
+    EYE = "EYE"
+    DENTAL = "DENTAL"
+    WOMENS_HEALTH = "WOMENS_HEALTH"
+    PEDIATRIC = "PEDIATRIC"
+    CARDIAC = "CARDIAC"
+
+
 class Gender(str, Enum):
     """Supported patient gender values."""
 
@@ -158,6 +169,8 @@ class MedicalCamp(Base):
     end_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     capacity: Mapped[int] = mapped_column(Integer, default=100)
     status: Mapped[CampStatus] = mapped_column(SqlEnum(CampStatus), default=CampStatus.PLANNED, index=True)
+    camp_type: Mapped[CampType] = mapped_column(SqlEnum(CampType), default=CampType.GENERAL, index=True)
+    target_city: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"), index=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -195,6 +208,27 @@ class Patient(Base):
 
     registrations: Mapped[list["PatientRegistration"]] = relationship(back_populates="patient")
     user: Mapped[User | None] = relationship(back_populates="patient_profile")
+    medical_history: Mapped["PatientMedicalHistory | None"] = relationship(
+        back_populates="patient", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class PatientMedicalHistory(Base):
+    """Reusable medical history belonging to one patient."""
+
+    __tablename__ = "patient_medical_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), unique=True, index=True)
+    chronic_conditions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    allergies: Mapped[str | None] = mapped_column(Text, nullable=True)
+    current_medications: Mapped[str | None] = mapped_column(Text, nullable=True)
+    past_surgeries: Mapped[str | None] = mapped_column(Text, nullable=True)
+    family_history: Mapped[str | None] = mapped_column(Text, nullable=True)
+    blood_group: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    patient: Mapped[Patient] = relationship(back_populates="medical_history")
 
 
 class PatientRegistration(Base):
@@ -218,6 +252,33 @@ class PatientRegistration(Base):
     token: Mapped["Token | None"] = relationship(back_populates="registration", uselist=False, cascade="all, delete-orphan")
     consultations: Mapped[list["Consultation"]] = relationship(back_populates="registration", cascade="all, delete-orphan")
     admission: Mapped["Admission | None"] = relationship(back_populates="registration", uselist=False, cascade="all, delete-orphan")
+    intake: Mapped["RegistrationIntake | None"] = relationship(
+        back_populates="registration", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class RegistrationIntake(Base):
+    """Current condition collected while registering for a camp."""
+
+    __tablename__ = "registration_intake"
+    __table_args__ = (
+        CheckConstraint("symptom_duration_days >= 0", name="ck_intake_duration_nonnegative"),
+        CheckConstraint("severity BETWEEN 1 AND 5", name="ck_intake_severity_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    registration_id: Mapped[int] = mapped_column(ForeignKey("patient_registrations.id"), unique=True, index=True)
+    current_symptoms: Mapped[str | None] = mapped_column(Text, nullable=True)
+    symptom_duration_days: Mapped[int] = mapped_column(Integer, default=0)
+    severity: Mapped[int] = mapped_column(Integer, default=1, index=True)
+    temperature: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    blood_pressure: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    is_pregnant: Mapped[bool | None] = mapped_column(Boolean, nullable=True, index=True)
+    emergency_contact_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    emergency_contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    consent_to_notifications: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    registration: Mapped[PatientRegistration] = relationship(back_populates="intake")
 
 
 class Token(Base):

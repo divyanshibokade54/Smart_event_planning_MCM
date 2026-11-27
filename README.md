@@ -154,3 +154,17 @@ python -m streamlit run app.py
 ```
 
 The reset command requires the exact confirmation word `RESET`. The current B1 tests cover successful login, wrong-password failure, privileged-account protection, password change, and prevention of cross-patient profile access.
+
+## Phase B2: Patient medical history and registration intake
+
+B2 adds reusable patient history and camp-specific current-condition data:
+
+- `patient_medical_history` stores one reusable history row per patient, including chronic conditions, allergies, medicines, surgeries, family history, and blood group.
+- `registration_intake` stores current symptoms, duration, severity, vital-sign text, pregnancy status, emergency contact, and notification consent for one registration.
+- Medical camps now have a `camp_type` and `target_city`.
+
+The patient service validates patient age, camp capacity, duplicate registrations, and closed camps. It performs auto-triage before token creation: severity 5 or a red-flag phrase such as chest pain, breathing difficulty, unconscious, severe bleeding, or stroke produces `URGENT` priority. Patients aged 60 or above, or patients marked pregnant, produce `SENIOR` priority. Token creation remains planned for Phase B3.
+
+Patients can use `My Profile and History` to save reusable history, `Register for a Camp` to see camp details and submit current-condition intake, and `My Registrations` to review registration symptoms and severity.
+
+B2 added tests for history reuse, intake persistence, urgent/senior triage, closed-camp rejection, invalid severity, and duplicate registration. The database must be backed up and reset before using this schema because SQLite `create_all()` does not alter existing tables.

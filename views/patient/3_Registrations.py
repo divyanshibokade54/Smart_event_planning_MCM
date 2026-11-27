@@ -26,6 +26,8 @@ try:
                     "Camp ID": item.camp_id,
                     "Type": item.patient_type.value,
                     "Status": item.status.value,
+                    "Symptoms": item.intake.current_symptoms if item.intake else item.symptoms,
+                    "Severity": item.intake.severity if item.intake else "-",
                     "Registered": item.registered_at,
                 }
                 for item in registrations
