@@ -294,15 +294,18 @@ class Token(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     registration_id: Mapped[int] = mapped_column(ForeignKey("patient_registrations.id"), unique=True, index=True)
     camp_id: Mapped[int] = mapped_column(ForeignKey("medical_camps.id"), index=True)
+    doctor_id: Mapped[int | None] = mapped_column(ForeignKey("doctors.id"), nullable=True, index=True)
     token_number: Mapped[int] = mapped_column(Integer)
     priority: Mapped[TokenPriority] = mapped_column(SqlEnum(TokenPriority), default=TokenPriority.NORMAL, index=True)
     status: Mapped[TokenStatus] = mapped_column(SqlEnum(TokenStatus), default=TokenStatus.WAITING, index=True)
     issued_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     called_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    expected_call_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     registration: Mapped[PatientRegistration] = relationship(back_populates="token")
     camp: Mapped[MedicalCamp] = relationship(back_populates="tokens")
+    doctor: Mapped["Doctor | None"] = relationship(back_populates="tokens")
 
 
 class Specialization(Base):
@@ -337,6 +340,7 @@ class Doctor(Base):
     availability: Mapped[list["DoctorAvailability"]] = relationship(back_populates="doctor", cascade="all, delete-orphan")
     allocations: Mapped[list["DoctorAllocation"]] = relationship(back_populates="doctor", cascade="all, delete-orphan")
     consultations: Mapped[list["Consultation"]] = relationship(back_populates="doctor")
+    tokens: Mapped[list["Token"]] = relationship(back_populates="doctor")
 
 
 class DoctorAvailability(Base):

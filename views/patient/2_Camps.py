@@ -99,9 +99,10 @@ try:
                     patient_type,
                     intake,
                 )
+                token = registration.token
                 st.success(
                     f"Registration successful. Registration ID: {registration.id}. "
-                    f"Triage priority: {priority.value}. Token will be created in Phase B3."
+                    f"Token: {token.token_number if token else '-'} | Triage priority: {priority.value}."
                 )
             except ValueError as exc:
                 st.error(str(exc))

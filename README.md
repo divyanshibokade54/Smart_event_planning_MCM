@@ -131,7 +131,7 @@ The application now uses `st.navigation` and displays role-specific menus:
 
 - Admin: dashboard, camps, patient registration, doctors, resources, and user management.
 - Coordinator: dashboard, camps, and resources.
-- Doctor: dashboard plus placeholder queue and consultation pages for B3.
+- Doctor: dashboard, live queue, and consultation workspace.
 - Patient: dashboard, own profile, available camps, own registrations/tokens, and notifications.
 
 Navigation hides pages, while `utils/auth_guard.py` also checks the role at the top of every view. Patient services check ownership before returning patient data. The old active pages were moved with `git mv` into `views/admin/`; the old `pages/` directory has no active Python pages (its stale ignored `__pycache__` is left untouched).
@@ -163,7 +163,13 @@ B2 adds reusable patient history and camp-specific current-condition data:
 - `registration_intake` stores current symptoms, duration, severity, vital-sign text, pregnancy status, emergency contact, and notification consent for one registration.
 - Medical camps now have a `camp_type` and `target_city`.
 
-The patient service validates patient age, camp capacity, duplicate registrations, and closed camps. It performs auto-triage before token creation: severity 5 or a red-flag phrase such as chest pain, breathing difficulty, unconscious, severe bleeding, or stroke produces `URGENT` priority. Patients aged 60 or above, or patients marked pregnant, produce `SENIOR` priority. Token creation remains planned for Phase B3.
+The patient service validates patient age, camp capacity, duplicate registrations, and closed camps. It performs auto-triage before token creation: severity 5 or a red-flag phrase such as chest pain, breathing difficulty, unconscious, severe bleeding, or stroke produces `URGENT` priority. Patients aged 60 or above, or patients marked pregnant, produce `SENIOR` priority.
+
+## Phase B3: Smart queue
+
+B3 creates a per-camp token atomically with B2 registration. Queue order is emergency, urgent, senior, and normal, with normal patients aging into the next priority after the configurable wait limit. Active allocated doctors are assigned by shortest queue with camp-specialization preference. Doctors can call, complete, or skip patients; called patients past the configurable no-show limit are skipped automatically when the next patient is called.
+
+Patients can use `My Token` to see status, expected call time, live estimated wait, camp time, and place. Doctors can use `Queue` for the live queue controls. Waiting-time estimates use completed consultation durations once a camp has at least ten completed consultations; otherwise they use configured doctor consultation times. B3 tests cover per-camp numbering, priority/aging, real-average wait prediction, duplicate protection, and no-show handling.
 
 Patients can use `My Profile and History` to save reusable history, `Register for a Camp` to see camp details and submit current-condition intake, and `My Registrations` to review registration symptoms and severity.
 

@@ -132,7 +132,7 @@ def _pages_for_role(role: str):
             dashboard,
             st.Page("views/patient/1_Profile.py", title="My Profile", icon="👤"),
             st.Page("views/patient/2_Camps.py", title="Available Camps", icon="📅"),
-            st.Page("views/patient/3_Registrations.py", title="My Registrations", icon="🧾"),
+            st.Page("views/patient/3_Registrations.py", title="My Token", icon="🧾"),
             st.Page("views/patient/4_Notifications.py", title="Notifications", icon="🔔"),
         ]
     }

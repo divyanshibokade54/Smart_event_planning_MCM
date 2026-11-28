@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from crud.emergency import get_all_notifications
 from crud.patients import get_all_registrations, get_patient_by_id, update_patient
 from crud.queue import get_all_tokens
+from services.queue_service import generate_token
 from database.models import (
     CampStatus,
     MedicalCamp,
@@ -202,6 +203,10 @@ def register_for_camp(
     db.add(registration)
     db.add(intake_row)
     try:
+        # Flush both B2 rows, then issue B3's token before the single commit.
+        # This keeps registration, intake, and token creation atomic.
+        db.flush()
+        generate_token(db, registration.id, priority, commit=False)
         db.commit()
         db.refresh(registration)
         return registration, priority

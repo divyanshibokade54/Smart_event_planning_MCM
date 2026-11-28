@@ -1,6 +1,8 @@
 """Basic CRUD operations for digital queue tokens."""
 
 from sqlalchemy import select
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from crud._utils import save
@@ -20,6 +22,8 @@ def create_token(
     token_number: int,
     priority: TokenPriority = TokenPriority.NORMAL,
     status: TokenStatus = TokenStatus.WAITING,
+    doctor_id: int | None = None,
+    expected_call_time: datetime | None = None,
 ) -> Token:
     """Create a queue token without smart queue generation."""
     if token_number <= 0:
@@ -37,6 +41,8 @@ def create_token(
         token_number=token_number,
         priority=priority,
         status=status,
+        doctor_id=doctor_id,
+        expected_call_time=expected_call_time,
     )
     return save(db, token, "Token number or registration already exists for this camp")
 
