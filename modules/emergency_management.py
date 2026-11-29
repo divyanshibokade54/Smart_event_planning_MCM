@@ -1,6 +1,7 @@
 """Emergency-management entry points for application views."""
 
 from services.emergency_service import (
+    acknowledge_alert,
     create_alert,
     get_alert_by_id,
     get_all_alerts,
@@ -9,11 +10,19 @@ from services.emergency_service import (
     create_notification,
     get_notification_by_id,
     get_all_notifications,
+    get_response_time_metric,
+    get_unread_notification_count,
+    mark_notification_read,
+    raise_alert,
+    resolve_alert,
+    response_time_metric,
+    send_notification,
     update_notification,
     delete_notification,
 )
 
 __all__ = [
+    "acknowledge_alert",
     "create_alert",
     "get_alert_by_id",
     "get_all_alerts",
@@ -22,6 +31,13 @@ __all__ = [
     "create_notification",
     "get_notification_by_id",
     "get_all_notifications",
+    "get_response_time_metric",
+    "get_unread_notification_count",
+    "mark_notification_read",
+    "raise_alert",
+    "resolve_alert",
+    "response_time_metric",
+    "send_notification",
     "update_notification",
     "delete_notification",
 ]

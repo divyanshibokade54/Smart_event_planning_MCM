@@ -2,6 +2,7 @@
 
 import pandas as pd
 import streamlit as st
+from datetime import date, timedelta
 
 from modules.resource_management import (
     get_all_camps,
@@ -15,6 +16,7 @@ from modules.resource_management import (
 from database.models import ResourceCategory
 from utils.auth_guard import require_role
 from utils.db_session import get_session
+from services.settings_service import get_setting
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
@@ -30,6 +32,8 @@ def resource_style(row):
 
 db = get_session()
 try:
+    default_reorder_level = get_setting(db, "resources.default_reorder_level")
+    expiry_warning_days = get_setting(db, "resources.expiry_warning_days")
     camps = get_all_camps(db)
     resources = get_all_resources(db)
 
@@ -37,9 +41,9 @@ try:
     with st.form("resource_form"):
         resource_name = st.text_input("Resource name")
         resource_category = st.selectbox("Category", list(ResourceCategory), format_func=lambda item: item.value)
-        unit = st.text_input("Unit", value="units")
+        unit = st.text_input("Unit")
         quantity_available = st.number_input("Available quantity", min_value=0, value=10)
-        reorder_level = st.number_input("Reorder level", min_value=0, value=2)
+        reorder_level = st.number_input("Reorder level", min_value=0, value=default_reorder_level)
         expiry_date = st.date_input("Expiry date (optional)", value=None)
         add_resource_clicked = st.form_submit_button("Add resource")
     if add_resource_clicked:
@@ -66,6 +70,7 @@ try:
             "Available": resource.quantity_available,
             "Reorder level": resource.reorder_level,
             "Low stock": resource.quantity_available < resource.reorder_level,
+            "Expiry warning": bool(resource.expiry_date and resource.expiry_date <= date.today() + timedelta(days=expiry_warning_days)),
         }
         for resource in resources
     ]

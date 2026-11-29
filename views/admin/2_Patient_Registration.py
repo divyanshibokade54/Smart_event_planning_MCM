@@ -6,15 +6,17 @@ import streamlit as st
 from modules.patient_management import (
     get_all_camps,
     create_patient,
-    create_registration,
     delete_patient,
     delete_registration,
     get_all_patients,
     get_all_registrations,
     update_patient,
     update_registration,
+    register_for_camp,
 )
 from database.models import Gender, PatientType, RegistrationStatus
+from modules.schemas import RegistrationIntakeData
+from services.settings_service import get_setting
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
@@ -25,6 +27,8 @@ st.title("Patient Registration")
 
 db = get_session()
 try:
+    min_severity = get_setting(db, "triage.min_severity")
+    max_severity = get_setting(db, "triage.max_severity")
     camps = get_all_camps(db)
     st.subheader("Register a patient")
     if not camps:
@@ -41,6 +45,9 @@ try:
             camp_label = st.selectbox("Medical camp", list(camp_options))
             patient_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)
             symptoms = st.text_area("Symptoms")
+            symptom_duration_days = st.number_input("Symptom duration (days)", min_value=0, value=0)
+            severity = st.slider("Triage severity", min_value=min_severity, max_value=max_severity, value=min_severity)
+            is_pregnant = st.checkbox("Currently pregnant", value=False)
             register_clicked = st.form_submit_button("Register patient")
         if register_clicked:
             try:
@@ -53,14 +60,24 @@ try:
                     blood_group=blood_group or None,
                     address=address or None,
                 )
-                registration = create_registration(
-                    db,
-                    camp_id=camp_options[camp_label],
-                    patient_id=patient.id,
-                    patient_type=patient_type,
-                    symptoms=symptoms or None,
+                intake = RegistrationIntakeData(
+                    current_symptoms=symptoms,
+                    symptom_duration_days=symptom_duration_days,
+                    severity=severity,
+                    is_pregnant=is_pregnant,
                 )
-                st.success(f"Patient registered successfully. Registration ID: {registration.id}")
+                registration, priority = register_for_camp(
+                    db,
+                    patient.id,
+                    camp_options[camp_label],
+                    patient_type,
+                    intake,
+                    raised_by=st.session_state.get("user_id"),
+                )
+                st.success(
+                    f"Patient registered successfully. Registration ID: {registration.id}; "
+                    f"token {registration.token.token_number}; priority {priority.value}."
+                )
             except ValueError as exc:
                 st.error(str(exc))
 

@@ -2,13 +2,18 @@
 
 import streamlit as st
 
+from database.init_db import initialize_database
 from database.models import UserRole
 from modules.authentication import login_user, register_patient_account
 from modules.dashboard import get_dashboard_metrics
+from modules.emergency_management import get_unread_notification_count
 from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+
+
+initialize_database()
 
 
 def _set_login_state(user) -> None:
@@ -109,6 +114,8 @@ def _pages_for_role(role: str):
                 st.Page("views/admin/3_Doctors.py", title="Doctors", icon="👨‍⚕️"),
                 st.Page("views/admin/4_Resources.py", title="Resources", icon="📦"),
                 st.Page("views/admin/5_Users.py", title="User Management", icon="👥"),
+                st.Page("views/admin/6_Emergency.py", title="Emergency Coordination", icon="🚨"),
+                st.Page("views/admin/6_Settings.py", title="Application Settings", icon="⚙️"),
             ]
         }
     if role == UserRole.COORDINATOR.value:
@@ -125,6 +132,7 @@ def _pages_for_role(role: str):
                 dashboard,
                 st.Page("views/doctor/1_Queue.py", title="My Queue", icon="🔢"),
                 st.Page("views/doctor/2_Consultations.py", title="Consultations", icon="🩺"),
+                st.Page("views/doctor/3_Emergency.py", title="Emergency Alerts", icon="🚨"),
             ]
         }
     return {
@@ -145,6 +153,12 @@ if not st.session_state.get("logged_in", False):
 with st.sidebar:
     st.write(f"Signed in as **{st.session_state.get('full_name', '')}**")
     st.caption(st.session_state.get("role", ""))
+    notification_db = get_session()
+    try:
+        unread_count = get_unread_notification_count(notification_db, st.session_state["user_id"])
+    finally:
+        notification_db.close()
+    st.caption(f"Unread notifications: {unread_count}")
     if st.button("Log out"):
         _logout()
 

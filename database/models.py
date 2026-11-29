@@ -121,6 +121,15 @@ class EmergencyStatus(str, Enum):
     RESOLVED = "RESOLVED"
 
 
+class SettingValueType(str, Enum):
+    """Supported storage formats for administrator-managed settings."""
+
+    STRING = "STRING"
+    INTEGER = "INTEGER"
+    BOOLEAN = "BOOLEAN"
+    JSON = "JSON"
+
+
 class User(Base):
     """A person allowed to log in to the future platform."""
 
@@ -140,6 +149,24 @@ class User(Base):
     patient_profile: Mapped["Patient | None"] = relationship(back_populates="user", uselist=False)
     raised_alerts: Mapped[list["EmergencyAlert"]] = relationship(back_populates="raised_by_user")
     alert_notifications: Mapped[list["AlertNotification"]] = relationship(back_populates="recipient_user")
+    setting_updates: Mapped[list["AppSetting"]] = relationship(back_populates="updated_by_user")
+    staff_profile: Mapped["Staff | None"] = relationship(back_populates="user", uselist=False)
+
+
+class AppSetting(Base):
+    """A business rule or integration setting editable by an administrator."""
+
+    __tablename__ = "app_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(150), unique=True, index=True)
+    value: Mapped[str] = mapped_column(Text)
+    value_type: Mapped[SettingValueType] = mapped_column(SqlEnum(SettingValueType))
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+    updated_by_user: Mapped[User | None] = relationship(back_populates="setting_updates")
 
 
 class Location(Base):
@@ -461,12 +488,14 @@ class Staff(Base):
     __tablename__ = "staff"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, unique=True, index=True)
     full_name: Mapped[str] = mapped_column(String(120))
     role_title: Mapped[str] = mapped_column(String(80))
     phone: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     is_available: Mapped[bool] = mapped_column(Boolean, default=True)
 
     allocations: Mapped[list["StaffAllocation"]] = relationship(back_populates="staff", cascade="all, delete-orphan")
+    user: Mapped[User | None] = relationship(back_populates="staff_profile")
 
 
 class StaffAllocation(Base):
@@ -491,16 +520,37 @@ class EmergencyAlert(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     camp_id: Mapped[int] = mapped_column(ForeignKey("medical_camps.id"), index=True)
+    registration_id: Mapped[int | None] = mapped_column(ForeignKey("patient_registrations.id"), nullable=True, index=True)
     raised_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    assigned_doctor_id: Mapped[int | None] = mapped_column(ForeignKey("doctors.id"), nullable=True, index=True)
     severity: Mapped[EmergencySeverity] = mapped_column(SqlEnum(EmergencySeverity), default=EmergencySeverity.MEDIUM, index=True)
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[EmergencyStatus] = mapped_column(SqlEnum(EmergencyStatus), default=EmergencyStatus.OPEN, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     camp: Mapped[MedicalCamp] = relationship(back_populates="emergency_alerts")
     raised_by_user: Mapped[User | None] = relationship(back_populates="raised_alerts")
+    registration: Mapped[PatientRegistration | None] = relationship()
+    assigned_doctor: Mapped[Doctor | None] = relationship()
     notifications: Mapped[list["AlertNotification"]] = relationship(back_populates="alert", cascade="all, delete-orphan")
+    response_logs: Mapped[list["EmergencyResponseLog"]] = relationship(back_populates="alert", cascade="all, delete-orphan")
+
+
+class EmergencyResponseLog(Base):
+    """Auditable actions taken while coordinating an emergency."""
+
+    __tablename__ = "emergency_response_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    alert_id: Mapped[int] = mapped_column(ForeignKey("emergency_alerts.id"), index=True)
+    action: Mapped[str] = mapped_column(String(80), index=True)
+    actor: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    alert: Mapped[EmergencyAlert] = relationship(back_populates="response_logs")
 
 
 class AlertNotification(Base):
