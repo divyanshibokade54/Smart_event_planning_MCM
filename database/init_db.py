@@ -23,7 +23,9 @@ EXPECTED_TABLES = {
     "staff",
     "staff_allocations",
     "emergency_alerts",
+    "emergency_response_log",
     "alert_notifications",
+    "app_settings",
 }
 
 

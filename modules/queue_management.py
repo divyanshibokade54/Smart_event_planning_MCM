@@ -1,7 +1,6 @@
 """Queue-management entry points for application views."""
 
 from services.queue_service import (
-    QUEUE_SETTINGS,
     assign_doctor,
     call_next,
     complete_token,
@@ -18,7 +17,6 @@ from services.queue_service import (
 )
 
 __all__ = [
-    "QUEUE_SETTINGS",
     "assign_doctor",
     "call_next",
     "complete_token",

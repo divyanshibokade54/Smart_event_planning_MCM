@@ -1,8 +1,4 @@
-"""Smart queue rules and queue state transitions.
-
-The values in :data:`QUEUE_SETTINGS` are intentionally kept together so an
-administrator can tune the queue without hunting through the service code.
-"""
+"""Smart queue rules and queue state transitions."""
 
 from datetime import datetime, timedelta
 
@@ -11,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from crud.queue import create_token, get_all_tokens, get_token_by_id, update_token
 from database.models import (
-    CampType,
     Consultation,
     Doctor,
     DoctorAllocation,
@@ -23,53 +18,36 @@ from database.models import (
     TokenStatus,
     User,
 )
-
-
-QUEUE_SETTINGS: dict[str, int] = {
-    "aging_minutes": 45,
-    "no_show_minutes": 10,
-    "default_consultation_minutes": 10,
-}
-
-PRIORITY_ORDER = {
-    TokenPriority.EMERGENCY: 0,
-    TokenPriority.URGENT: 1,
-    TokenPriority.SENIOR: 2,
-    TokenPriority.NORMAL: 3,
-}
-
-SPECIALIZATION_FOR_CAMP = {
-    CampType.GENERAL: "general medicine",
-    CampType.EYE: "ophthalmology",
-    CampType.DENTAL: "dentistry",
-    CampType.WOMENS_HEALTH: "gynecology",
-    CampType.PEDIATRIC: "pediatrics",
-    CampType.CARDIAC: "cardiology",
-}
+from services.settings_service import get_setting
 
 
 def _now() -> datetime:
     return datetime.now()
 
 
-def _effective_priority(token: Token, now: datetime | None = None) -> TokenPriority:
+def _priority_order(db: Session) -> dict[TokenPriority, int]:
+    return {TokenPriority(value): index for index, value in enumerate(get_setting(db, "queue.priority_order"))}
+
+
+def _effective_priority(db: Session, token: Token, now: datetime | None = None) -> TokenPriority:
     """Return the priority used by the live queue without rewriting triage data."""
-    if token.priority != TokenPriority.NORMAL or token.status != TokenStatus.WAITING:
+    if token.priority.value != get_setting(db, "queue.aging_from_priority") or token.status != TokenStatus.WAITING:
         return token.priority
     now = now or _now()
     issued_at = token.issued_at or now
     age_minutes = (now - issued_at).total_seconds() / 60
-    if age_minutes >= QUEUE_SETTINGS["aging_minutes"]:
-        return TokenPriority.SENIOR
-    return TokenPriority.NORMAL
+    if age_minutes >= get_setting(db, "queue.aging_minutes"):
+        return TokenPriority(get_setting(db, "queue.aging_to_priority"))
+    return token.priority
 
 
-def _ordered_tokens(tokens: list[Token], now: datetime | None = None) -> list[Token]:
+def _ordered_tokens(db: Session, tokens: list[Token], now: datetime | None = None) -> list[Token]:
     now = now or _now()
+    priority_order = _priority_order(db)
     return sorted(
         tokens,
         key=lambda token: (
-            PRIORITY_ORDER[_effective_priority(token, now)],
+            priority_order[_effective_priority(db, token, now)],
             token.token_number,
         ),
     )
@@ -85,7 +63,7 @@ def get_queue(db: Session, camp_id: int) -> list[Token]:
             )
         ).all()
     )
-    return _ordered_tokens(tokens)
+    return _ordered_tokens(db, tokens)
 
 
 def _active_allocated_doctors(db: Session, camp_id: int) -> list[Doctor]:
@@ -117,10 +95,13 @@ def _doctor_queue_length(db: Session, doctor_id: int, camp_id: int) -> int:
     )
 
 
-def _specialization_matches(doctor: Doctor, camp: MedicalCamp) -> bool:
-    expected = SPECIALIZATION_FOR_CAMP.get(camp.camp_type)
+def _specialization_matches(db: Session, doctor: Doctor, camp: MedicalCamp) -> bool:
+    mapping = get_setting(db, "queue.camp_specializations")
+    expected = mapping.get(camp.camp_type.value)
     actual = (doctor.specialization.name if doctor.specialization else "").strip().lower()
-    return bool(expected and actual == expected)
+    if isinstance(expected, str):
+        expected = [expected]
+    return bool(expected and actual in {str(item).strip().lower() for item in expected})
 
 
 def _pick_doctor(db: Session, camp_id: int) -> Doctor:
@@ -130,7 +111,7 @@ def _pick_doctor(db: Session, camp_id: int) -> Doctor:
     doctors = _active_allocated_doctors(db, camp_id)
     if not doctors:
         raise ValueError("No active doctor is allocated to this camp")
-    matching = [doctor for doctor in doctors if _specialization_matches(doctor, camp)]
+    matching = [doctor for doctor in doctors if _specialization_matches(db, doctor, camp)]
     candidates = matching or doctors
     return min(candidates, key=lambda doctor: (_doctor_queue_length(db, doctor.id, camp_id), doctor.id))
 
@@ -138,7 +119,7 @@ def _pick_doctor(db: Session, camp_id: int) -> Doctor:
 def generate_token(
     db: Session,
     registration_id: int,
-    priority: TokenPriority = TokenPriority.NORMAL,
+    priority: TokenPriority | None = None,
     *,
     camp_id: int | None = None,
     commit: bool = True,
@@ -171,6 +152,8 @@ def generate_token(
     current_max = db.scalar(
         select(func.max(Token.token_number)).where(Token.camp_id == resolved_camp_id)
     ) or 0
+    if priority is None:
+        priority = TokenPriority(get_setting(db, "queue.priority_order")[-1])
     token = Token(
         registration_id=registration_id,
         camp_id=resolved_camp_id,
@@ -212,7 +195,7 @@ def assign_doctor(
 
 def _expire_no_shows(db: Session, camp_id: int | None = None, now: datetime | None = None) -> list[Token]:
     now = now or _now()
-    cutoff = now - timedelta(minutes=QUEUE_SETTINGS["no_show_minutes"])
+    cutoff = now - timedelta(minutes=get_setting(db, "queue.no_show_minutes"))
     statement = select(Token).where(
         Token.status == TokenStatus.IN_CONSULTATION,
         Token.called_at.is_not(None),
@@ -311,10 +294,10 @@ def _consultation_average(db: Session, camp_id: int, doctors: list[Doctor]) -> t
         for item in consultations
         if item.started_at is not None and item.ended_at is not None
     ]
-    if len(durations) >= 10:
+    if len(durations) >= get_setting(db, "queue.real_average_min_consultations"):
         return sum(durations) / len(durations), "the average of completed consultations"
     configured = [doctor.avg_consultation_minutes for doctor in doctors if doctor.avg_consultation_minutes > 0]
-    average = sum(configured) / len(configured) if configured else QUEUE_SETTINGS["default_consultation_minutes"]
+    average = sum(configured) / len(configured) if configured else get_setting(db, "queue.default_consultation_minutes")
     return average, "the configured doctor consultation average"
 
 
@@ -390,7 +373,6 @@ def find_idle_doctors_with_waiting_patients(
 
 
 __all__ = [
-    "QUEUE_SETTINGS",
     "assign_doctor",
     "call_next",
     "complete_token",

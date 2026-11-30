@@ -6,6 +6,7 @@ import streamlit as st
 from database.models import CampStatus, PatientType
 from modules.patient_management import get_all_camps, get_own_profile, register_for_camp
 from modules.schemas import RegistrationIntakeData
+from services.settings_service import get_setting
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
@@ -20,6 +21,8 @@ if patient_id is None:
 st.title("Register for a Camp")
 db = get_session()
 try:
+    min_severity = get_setting(db, "triage.min_severity")
+    max_severity = get_setting(db, "triage.max_severity")
     patient = get_own_profile(db, patient_id, patient_id)
     camps = get_all_camps(db)
     available_camps = [camp for camp in camps if camp.status not in {CampStatus.CANCELLED, CampStatus.COMPLETED}]
@@ -70,7 +73,7 @@ try:
             patient_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)
             current_symptoms = st.text_area("Current condition and symptoms")
             symptom_duration_days = st.number_input("How many days?", min_value=0, value=0)
-            severity = st.slider("Severity", min_value=1, max_value=5, value=1)
+            severity = st.slider("Severity", min_value=min_severity, max_value=max_severity, value=min_severity)
             temperature = st.text_input("Temperature", placeholder="Example: 98.6 F")
             blood_pressure = st.text_input("Blood pressure", placeholder="Example: 120/80")
             is_pregnant = st.checkbox("Currently pregnant", value=False)

@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from crud.emergency import get_all_notifications
 from crud.patients import get_all_registrations, get_patient_by_id, update_patient
 from crud.queue import get_all_tokens
+from services.emergency_service import raise_alert
 from services.queue_service import generate_token
+from services.settings_service import get_setting
 from database.models import (
     CampStatus,
     MedicalCamp,
@@ -21,15 +23,6 @@ from database.models import (
     RegistrationStatus,
     TokenPriority,
 )
-
-
-RED_FLAG_KEYWORDS: dict[str, str] = {
-    "chest pain": "Possible cardiac emergency",
-    "breathing difficulty": "Possible respiratory emergency",
-    "unconscious": "Loss of consciousness",
-    "severe bleeding": "Severe bleeding reported",
-    "stroke": "Possible stroke symptoms",
-}
 
 
 def _check_owner(patient_id: int, requester_patient_id: int) -> None:
@@ -124,15 +117,27 @@ def _normalise_intake(intake: Mapping[str, object] | object) -> dict[str, object
     return dict(values)
 
 
-def _triage_priority(patient: Patient, intake: dict[str, object]) -> TokenPriority:
-    """Calculate queue priority without creating a token yet."""
+def _triage_priority(db: Session, patient: Patient, intake: dict[str, object]) -> TokenPriority:
+    """Calculate queue priority from administrator-managed triage settings."""
     symptoms = str(intake.get("current_symptoms") or "").lower()
-    severity = int(intake.get("severity", 1))
-    if severity == 5 or any(keyword in symptoms for keyword in RED_FLAG_KEYWORDS):
-        return TokenPriority.URGENT
-    if (patient.age is not None and patient.age >= 60) or intake.get("is_pregnant") is True:
-        return TokenPriority.SENIOR
-    return TokenPriority.NORMAL
+    severity = int(intake.get("severity") or get_setting(db, "triage.min_severity"))
+    rules = get_setting(db, "triage.keyword_rules")
+    priority_order = {value: index for index, value in enumerate(get_setting(db, "queue.priority_order"))}
+    matched_priorities = [
+        str(rule["priority"])
+        for rule in rules
+        if rule.get("active", True) and str(rule.get("keyword", "")).lower() in symptoms
+    ]
+    severity_priority = get_setting(db, "triage.severity_priority_map").get(str(severity))
+    if severity_priority:
+        matched_priorities.append(str(severity_priority))
+    if matched_priorities:
+        return TokenPriority(min(matched_priorities, key=lambda value: priority_order[value]))
+    if patient.age is not None and patient.age >= get_setting(db, "triage.senior_age"):
+        return TokenPriority(get_setting(db, "triage.senior_priority"))
+    if intake.get("is_pregnant") is True:
+        return TokenPriority(get_setting(db, "triage.pregnancy_priority"))
+    return TokenPriority(get_setting(db, "queue.priority_order")[-1])
 
 
 def register_for_camp(
@@ -141,6 +146,8 @@ def register_for_camp(
     camp_id: int,
     patient_type: PatientType,
     intake: Mapping[str, object] | object,
+    *,
+    raised_by: int | None = None,
 ) -> tuple[PatientRegistration, TokenPriority]:
     """Register a patient and intake, returning the registration and triage priority."""
     patient = _get_patient_or_raise(db, patient_id)
@@ -171,16 +178,18 @@ def register_for_camp(
     intake_values = _normalise_intake(intake)
     try:
         symptom_duration_days = int(intake_values.get("symptom_duration_days", 0))
-        severity = int(intake_values.get("severity", 1))
+        severity = int(intake_values.get("severity") or get_setting(db, "triage.min_severity"))
     except (TypeError, ValueError) as exc:
         raise ValueError("Symptom duration and severity must be numbers") from exc
     if symptom_duration_days < 0:
         raise ValueError("Symptom duration cannot be negative")
-    if not 1 <= severity <= 5:
-        raise ValueError("Severity must be between 1 and 5")
+    min_severity = get_setting(db, "triage.min_severity")
+    max_severity = get_setting(db, "triage.max_severity")
+    if not min_severity <= severity <= max_severity:
+        raise ValueError(f"Severity must be between {min_severity} and {max_severity}")
     intake_values["symptom_duration_days"] = symptom_duration_days
     intake_values["severity"] = severity
-    priority = _triage_priority(patient, intake_values)
+    priority = _triage_priority(db, patient, intake_values)
     registration = PatientRegistration(
         camp_id=camp_id,
         patient_id=patient_id,
@@ -206,10 +215,27 @@ def register_for_camp(
         # Flush both B2 rows, then issue B3's token before the single commit.
         # This keeps registration, intake, and token creation atomic.
         db.flush()
-        generate_token(db, registration.id, priority, commit=False)
+        token = generate_token(db, registration.id, priority, commit=False)
+        if priority.value in get_setting(db, "triage.alert_trigger_priorities"):
+            alert_severity = get_setting(db, "triage.alert_severity_by_priority").get(priority.value)
+            alert_message = get_setting(db, "emergency.auto_triage_message").format(
+                token_number=token.token_number,
+                description=registration.symptoms or "",
+            )
+            raise_alert(
+                db,
+                camp_id=camp_id,
+                severity=alert_severity,
+                description=alert_message,
+                raised_by=raised_by if raised_by is not None else patient.user_id,
+                registration_id=registration.id,
+                commit=False,
+            )
         db.commit()
         db.refresh(registration)
         return registration, priority
-    except IntegrityError as exc:
+    except (IntegrityError, ValueError) as exc:
         db.rollback()
+        if isinstance(exc, ValueError):
+            raise
         raise ValueError("Patient registration could not be saved") from exc

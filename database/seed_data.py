@@ -41,6 +41,7 @@ from database.models import (
     UserRole,
 )
 from services.auth_service import hash_password
+from services.settings_service import ensure_default_settings
 
 
 def _first(db, model, *conditions):
@@ -132,6 +133,7 @@ def seed() -> None:
     initialize_database()
 
     with SessionLocal() as db:
+        ensure_default_settings(db)
         today = date.today()
 
         user_specs = [

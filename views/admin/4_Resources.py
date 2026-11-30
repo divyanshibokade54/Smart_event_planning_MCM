@@ -4,6 +4,7 @@ from datetime import date
 
 import pandas as pd
 import streamlit as st
+from datetime import date, timedelta
 
 from modules.resource_management import (
     get_all_camps,
@@ -18,6 +19,7 @@ from modules.resource_management import (
 from database.models import ResourceCategory
 from utils.auth_guard import require_role
 from utils.db_session import get_session
+from services.settings_service import get_setting
 
 
 # ---------------------------------------------------------

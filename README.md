@@ -174,3 +174,18 @@ Patients can use `My Token` to see status, expected call time, live estimated wa
 Patients can use `My Profile and History` to save reusable history, `Register for a Camp` to see camp details and submit current-condition intake, and `My Registrations` to review registration symptoms and severity.
 
 B2 added tests for history reuse, intake persistence, urgent/senior triage, closed-camp rejection, invalid severity, and duplicate registration. The database must be backed up and reset before using this schema because SQLite `create_all()` does not alter existing tables.
+
+## Phase B4: Emergency response coordination
+
+B4 adds an emergency response workflow for alerts raised manually by an administrator or automatically by B2 patient triage:
+
+- Alerts have `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` severity and move through `OPEN`, `ACKNOWLEDGED`, and `RESOLVED` statuses.
+- When an alert is raised for a patient registration, its token is promoted according to the configured severity-to-queue-priority mapping.
+- The service assigns an active doctor allocated to the camp. It prefers an available doctor with an emergency-matching specialization, then another available doctor with the shortest queue. If every allocated doctor is busy, it assigns the doctor with the shortest queue and records that the normal queue is paused. If no doctor is available, the alert is escalated to administrators and coordinators.
+- B4 records a response log for alert creation, token promotion, doctor assignment, acknowledgement, resolution, and escalation. Admins and assigned doctors can review the timeline and act on alerts in their Emergency pages.
+- In-app notifications are saved for active administrators and coordinators, the assigned doctor, and—when enabled for critical alerts—camp staff. Patient users can review their notifications. The notification delivery hook is currently a stub; email or external delivery is not implemented.
+- The admin Emergency Coordination page shows active and total alert counts plus average acknowledgement and resolution times.
+
+The emergency service is in `services/emergency_service.py`; the admin and doctor interfaces are `views/admin/6_Emergency.py` and `views/doctor/3_Emergency.py`. B4 behavior is covered by `tests/test_emergency_b4.py`, including doctor selection, escalation, critical-alert notifications, response metrics, and automatic critical alerts from triage.
+
+As with earlier phases, back up and reset the seed-only database before using schema changes. SQLite `create_all()` creates missing tables but does not alter existing tables.

@@ -13,7 +13,6 @@ from crud.patients import create_patient, create_registration
 from database.connection import Base
 from database.models import CampType, PatientType, Specialization, TokenPriority, TokenStatus
 from modules.queue_management import (
-    QUEUE_SETTINGS,
     assign_doctor,
     call_next,
     generate_token,
@@ -21,6 +20,7 @@ from modules.queue_management import (
     predict_waiting_time,
 )
 from services.patient_service import register_for_camp
+from services.settings_service import get_setting
 
 
 @pytest.fixture
@@ -80,7 +80,7 @@ def test_priority_and_aging_order(db: Session):
     senior = register(db, camp.id, 2, is_pregnant=True)
     aged_normal = register(db, camp.id, 3)
     new_normal = register(db, camp.id, 4)
-    aged_normal.token.issued_at = datetime.now() - timedelta(minutes=QUEUE_SETTINGS["aging_minutes"] + 1)
+    aged_normal.token.issued_at = datetime.now() - timedelta(minutes=get_setting(db, "queue.aging_minutes") + 1)
     db.commit()
 
     ordered = get_queue(db, camp.id)
@@ -117,7 +117,7 @@ def test_call_next_skips_a_no_show_and_calls_next(db: Session):
     second = register(db, camp.id, 2)
     called = call_next(db, camp.id, doctor.id)
     assert called.id == first.token.id
-    called.called_at = datetime.now() - timedelta(minutes=QUEUE_SETTINGS["no_show_minutes"] + 1)
+    called.called_at = datetime.now() - timedelta(minutes=get_setting(db, "queue.no_show_minutes") + 1)
     db.commit()
 
     next_token = call_next(db, camp.id, doctor.id)

@@ -3,9 +3,11 @@
 import pandas as pd
 import streamlit as st
 
+from database.init_db import initialize_database
 from database.models import UserRole
 from modules.authentication import login_user, register_patient_account
 from modules.dashboard import get_dashboard_metrics
+from modules.emergency_management import get_unread_notification_count
 from utils.db_session import get_session
 
 
@@ -153,6 +155,9 @@ st.markdown(
 # ==========================================================
 # LOGIN SESSION
 # ==========================================================
+
+initialize_database()
+
 
 def _set_login_state(user) -> None:
     """Store user information in the current browser session."""
