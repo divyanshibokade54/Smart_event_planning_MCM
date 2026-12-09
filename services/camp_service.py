@@ -10,6 +10,13 @@ from crud.camps import (
     update_camp,
     update_location,
 )
+from services.camp_distribution_service import (
+    cancellation_alternatives,
+    cancellation_email,
+    camp_load,
+    camp_loads,
+    suggest_camps,
+)
 
 __all__ = [
     "create_camp",
@@ -20,4 +27,9 @@ __all__ = [
     "get_all_locations",
     "update_camp",
     "update_location",
+    "suggest_camps",
+    "camp_load",
+    "camp_loads",
+    "cancellation_alternatives",
+    "cancellation_email",
 ]

@@ -14,6 +14,7 @@ from modules.camp_management import (
     get_all_locations,
     update_camp,
     update_location,
+    camp_loads,
 )
 from database.models import CampStatus, CampType
 from utils.auth_guard import require_role
@@ -130,6 +131,8 @@ try:
 
     st.subheader("Medical camps")
     st.dataframe(pd.DataFrame(camp_rows(camps)), use_container_width=True, hide_index=True)
+    st.subheader("Camp load")
+    st.dataframe(pd.DataFrame(camp_loads(db, camps)), use_container_width=True, hide_index=True)
     if camps:
         camp_options = {f"{x.name} (ID {x.id})": x.id for x in camps}
         selected_camp_label = st.selectbox("Edit or delete camp", list(camp_options))

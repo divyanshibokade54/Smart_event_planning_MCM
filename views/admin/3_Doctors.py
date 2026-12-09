@@ -15,6 +15,7 @@ from modules.doctor_management import (
     get_all_doctors,
     get_all_specializations,
     get_all_doctor_allocations,
+    doctor_workload,
     update_doctor,
     update_specialization,
 )
@@ -184,6 +185,12 @@ try:
     st.subheader("Doctor allocations")
     st.dataframe(
         pd.DataFrame([{"ID": item.id, "Doctor ID": item.doctor_id, "Camp ID": item.camp_id, "Room": item.room_label} for item in allocations]),
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.subheader("Doctor workload")
+    st.dataframe(
+        pd.DataFrame([{"Doctor": row["doctor_name"], "Camp count": row["camp_count"]} for row in doctor_workload(db)]),
         use_container_width=True,
         hide_index=True,
     )

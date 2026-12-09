@@ -7,6 +7,7 @@ from database.models import CampStatus, PatientType
 from modules.patient_management import get_all_camps, get_own_profile, register_for_camp
 from modules.schemas import RegistrationIntakeData
 from services.settings_service import get_setting
+from services.camp_distribution_service import suggest_camps
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
@@ -49,6 +50,14 @@ try:
     if not available_camps:
         st.info("There are no camps currently accepting registrations.")
     else:
+        st.caption("Full or cancelled camps are omitted. Use the matching suggestions below when available.")
+        suggestion_city = st.text_input("Preferred city (optional)")
+        suggestion_type = st.selectbox("Medical need (optional)", [None] + sorted({camp.camp_type for camp in available_camps}),
+                                       format_func=lambda value: "Any" if value is None else value.value)
+        if suggestion_city or suggestion_type:
+            suggestions = suggest_camps(db, suggestion_city, suggestion_type, min(camp.camp_date for camp in available_camps))
+            if suggestions:
+                st.info("Suggested alternatives: " + ", ".join(f"{camp.name} ({camp.camp_date})" for camp in suggestions[:3]))
         camp_options = {f"{camp.name} - {camp.camp_date}": camp for camp in available_camps}
         selected_label = st.selectbox("Choose a camp", list(camp_options))
         selected_camp = camp_options[selected_label]
