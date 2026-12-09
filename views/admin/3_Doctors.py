@@ -15,11 +15,8 @@ from modules.doctor_management import (
     get_all_camps,
     get_all_doctors,
     get_all_doctor_allocations,
-<<<<<<< HEAD
     doctor_workload,
-=======
     get_all_specializations,
->>>>>>> ba2d31226f13b0dbdc2e103041c6e3ac626ce20f
     update_doctor,
     update_specialization,
 )
@@ -204,15 +201,6 @@ try:
     active_doctors = sum(
         1 for doctor in doctors if doctor.is_active
     )
-<<<<<<< HEAD
-    st.subheader("Doctor workload")
-    st.dataframe(
-        pd.DataFrame([{"Doctor": row["doctor_name"], "Camp count": row["camp_count"]} for row in doctor_workload(db)]),
-        use_container_width=True,
-        hide_index=True,
-    )
-=======
-
     inactive_doctors = total_doctors - active_doctors
 
     total_specializations = len(specializations)
@@ -1202,8 +1190,16 @@ try:
                 "No doctor allocations have been created yet."
             )
 
->>>>>>> ba2d31226f13b0dbdc2e103041c6e3ac626ce20f
+        st.subheader("Doctor workload")
+        st.dataframe(
+            pd.DataFrame([
+                {"Doctor": row["doctor_name"], "Camp count": row["camp_count"]}
+                for row in doctor_workload(db)
+            ]),
+            use_container_width=True,
+            hide_index=True,
+        )
+
 finally:
 
     db.close()
-    

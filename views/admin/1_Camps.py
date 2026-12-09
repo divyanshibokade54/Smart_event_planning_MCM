@@ -3,6 +3,7 @@
 from datetime import date, time
 
 import streamlit as st
+import pandas as pd
 
 from modules.camp_management import (
     create_camp,
@@ -195,44 +196,6 @@ try:
 
     st.divider()
 
-<<<<<<< HEAD
-    st.subheader("Medical camps")
-    st.dataframe(pd.DataFrame(camp_rows(camps)), use_container_width=True, hide_index=True)
-    st.subheader("Camp load")
-    st.dataframe(pd.DataFrame(camp_loads(db, camps)), use_container_width=True, hide_index=True)
-    if camps:
-        camp_options = {f"{x.name} (ID {x.id})": x.id for x in camps}
-        selected_camp_label = st.selectbox("Edit or delete camp", list(camp_options))
-        selected_camp_id = camp_options[selected_camp_label]
-        selected_camp = next(x for x in camps if x.id == selected_camp_id)
-        with st.form("edit_camp_form"):
-            edit_camp_name = st.text_input("Camp name", value=selected_camp.name)
-            edit_capacity = st.number_input("Capacity", min_value=1, value=selected_camp.capacity)
-            edit_status = st.selectbox(
-                "Status",
-                list(CampStatus),
-                index=list(CampStatus).index(selected_camp.status),
-                format_func=lambda item: item.value,
-            )
-            edit_camp_type = st.selectbox(
-                "Camp type",
-                list(CampType),
-                index=list(CampType).index(selected_camp.camp_type),
-                format_func=lambda item: item.value,
-            )
-            edit_target_city = st.text_input("Target city", value=selected_camp.target_city or "")
-            save_camp_clicked = st.form_submit_button("Save camp")
-        if save_camp_clicked:
-            try:
-                update_camp(
-                    db,
-                    selected_camp_id,
-                    name=edit_camp_name,
-                    capacity=edit_capacity,
-                    status=edit_status,
-                    camp_type=edit_camp_type,
-                    target_city=edit_target_city or None,
-=======
     st.markdown(
         '<div class="section-kicker">LOCATION DIRECTORY</div>',
         unsafe_allow_html=True
@@ -251,7 +214,6 @@ try:
                 location_name = st.text_input(
                     "Location Name",
                     placeholder="Community Health Centre"
->>>>>>> ba2d31226f13b0dbdc2e103041c6e3ac626ce20f
                 )
 
                 city = st.text_input(
@@ -764,6 +726,10 @@ try:
     else:
 
         st.info("No medical camps have been created yet.")
+
+    if camps:
+        st.subheader("Camp load")
+        st.dataframe(pd.DataFrame(camp_loads(db, camps)), use_container_width=True, hide_index=True)
 
 finally:
 
