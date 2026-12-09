@@ -4,82 +4,578 @@ import pandas as pd
 import streamlit as st
 
 from database.models import UserRole
-from services.auth_service import get_all_users, register_user, reset_password, set_user_active
+from services.auth_service import (
+    get_all_users,
+    register_user,
+    reset_password,
+    set_user_active,
+)
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
+
+st.set_page_config(
+    page_title="User Management | Medical Camp",
+    page_icon="🏥",
+    layout="wide",
+)
+
 require_role("ADMIN")
-st.title("User Management")
+
+
+# --------------------------------------------------
+# CUSTOM CSS
+# --------------------------------------------------
+
+st.markdown(
+    """
+    <style>
+    .main {
+        background-color: #f5f8fc;
+    }
+
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+    }
+
+    h1, h2, h3 {
+        color: #15345b;
+    }
+
+    .page-subtitle {
+        color: #718096;
+        font-size: 15px;
+        margin-top: -12px;
+        margin-bottom: 25px;
+    }
+
+    .metric-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #e5edf5;
+        box-shadow: 0 2px 8px rgba(30, 60, 90, 0.04);
+    }
+
+    .metric-label {
+        color: #718096;
+        font-size: 14px;
+    }
+
+    .metric-value {
+        color: #15345b;
+        font-size: 28px;
+        font-weight: 700;
+        margin-top: 5px;
+    }
+
+    .section-card {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        border: 1px solid #e5edf5;
+        margin-bottom: 18px;
+    }
+
+    div.stButton > button {
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    div[data-testid="stForm"] {
+        background-color: white;
+        padding: 20px;
+        border-radius: 12px;
+        border: 1px solid #e5edf5;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# --------------------------------------------------
+# PAGE HEADER
+# --------------------------------------------------
+
+st.markdown(
+    """
+    <h1>👥 User Management</h1>
+    <div class="page-subtitle">
+        Create staff accounts, manage access permissions,
+        and maintain account security.
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# --------------------------------------------------
+# DATABASE SESSION
+# --------------------------------------------------
 
 db = get_session()
+
 try:
-    st.subheader("Create staff account")
-    with st.form("create_user_form"):
-        full_name = st.text_input("Full name")
-        email = st.text_input("Email")
-        phone = st.text_input("Phone")
-        role = st.selectbox("Role", [UserRole.ADMIN, UserRole.COORDINATOR, UserRole.DOCTOR], format_func=lambda item: item.value)
-        password = st.text_input("Temporary password", type="password")
-        create_clicked = st.form_submit_button("Create account")
-    if create_clicked:
-        try:
-            register_user(
-                db,
-                full_name=full_name,
-                email=email,
-                password=password,
-                role=role,
-                phone=phone or None,
-                actor_role=UserRole.ADMIN,
-            )
-            st.success("User account created.")
-            st.rerun()
-        except ValueError as exc:
-            st.error(str(exc))
+
+    # --------------------------------------------------
+    # FETCH USERS
+    # --------------------------------------------------
 
     users = get_all_users(db)
-    st.subheader("Accounts")
-    st.dataframe(
-        pd.DataFrame(
-            [
+
+    total_users = len(users)
+    active_users = sum(1 for user in users if user.is_active)
+    inactive_users = total_users - active_users
+
+    admin_count = sum(
+        1 for user in users if user.role == UserRole.ADMIN
+    )
+
+    coordinator_count = sum(
+        1 for user in users if user.role == UserRole.COORDINATOR
+    )
+
+    doctor_count = sum(
+        1 for user in users if user.role == UserRole.DOCTOR
+    )
+
+    # --------------------------------------------------
+    # SUMMARY CARDS
+    # --------------------------------------------------
+
+    st.subheader("Account Overview")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    with col1:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Total Accounts</div>
+                <div class="metric-value">{total_users}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with col2:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Active Accounts</div>
+                <div class="metric-value">{active_users}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with col3:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Inactive Accounts</div>
+                <div class="metric-value">{inactive_users}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with col4:
+        st.markdown(
+            f"""
+            <div class="metric-card">
+                <div class="metric-label">Administrators</div>
+                <div class="metric-value">{admin_count}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.write("")
+
+    # --------------------------------------------------
+    # ROLE DISTRIBUTION
+    # --------------------------------------------------
+
+    with st.expander("View account role distribution"):
+
+        role_col1, role_col2, role_col3 = st.columns(3)
+
+        role_col1.metric("Administrators", admin_count)
+        role_col2.metric("Coordinators", coordinator_count)
+        role_col3.metric("Doctors", doctor_count)
+
+    st.divider()
+
+    # --------------------------------------------------
+    # TABS
+    # --------------------------------------------------
+
+    tab1, tab2, tab3 = st.tabs(
+        [
+            "➕ Create Account",
+            "📋 All Accounts",
+            "⚙️ Manage Account",
+        ]
+    )
+
+    # ==================================================
+    # TAB 1: CREATE ACCOUNT
+    # ==================================================
+
+    with tab1:
+
+        st.subheader("Create Staff Account")
+
+        st.caption(
+            "Register a new administrator, coordinator, or doctor."
+        )
+
+        with st.form("create_user_form", clear_on_submit=True):
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                full_name = st.text_input(
+                    "Full Name *",
+                    placeholder="Enter full name",
+                )
+
+                email = st.text_input(
+                    "Email Address *",
+                    placeholder="example@email.com",
+                )
+
+            with col2:
+                phone = st.text_input(
+                    "Phone Number",
+                    placeholder="Enter phone number",
+                )
+
+                role = st.selectbox(
+                    "Account Role *",
+                    [
+                        UserRole.ADMIN,
+                        UserRole.COORDINATOR,
+                        UserRole.DOCTOR,
+                    ],
+                    format_func=lambda item: item.value,
+                )
+
+            password = st.text_input(
+                "Temporary Password *",
+                type="password",
+                placeholder="Enter temporary password",
+            )
+
+            st.info(
+                "The newly created account will use the selected role "
+                "and temporary password."
+            )
+
+            create_clicked = st.form_submit_button(
+                "➕ Create Account",
+                use_container_width=True,
+            )
+
+        if create_clicked:
+
+            if not full_name.strip():
+                st.error("Please enter the full name.")
+
+            elif not email.strip():
+                st.error("Please enter the email address.")
+
+            elif not password:
+                st.error("Please enter a temporary password.")
+
+            else:
+                try:
+                    register_user(
+                        db,
+                        full_name=full_name.strip(),
+                        email=email.strip(),
+                        password=password,
+                        role=role,
+                        phone=phone.strip() or None,
+                        actor_role=UserRole.ADMIN,
+                    )
+
+                    st.success("Staff account created successfully!")
+                    st.rerun()
+
+                except ValueError as exc:
+                    st.error(str(exc))
+
+    # ==================================================
+    # TAB 2: ALL ACCOUNTS
+    # ==================================================
+
+    with tab2:
+
+        st.subheader("Registered Accounts")
+
+        st.caption(
+            "Search and filter all user accounts in the system."
+        )
+
+        if users:
+
+            # Convert user records into a DataFrame
+
+            user_data = [
                 {
                     "ID": user.id,
-                    "Name": user.full_name,
+                    "Full Name": user.full_name,
                     "Email": user.email,
                     "Role": user.role.value,
-                    "Active": user.is_active,
+                    "Phone": user.phone or "-",
+                    "Status": (
+                        "Active" if user.is_active else "Inactive"
+                    ),
                 }
                 for user in users
             ]
-        ),
-        use_container_width=True,
-        hide_index=True,
-    )
 
-    if users:
-        options = {f"{user.full_name} - {user.email} (ID {user.id})": user for user in users}
-        selected_label = st.selectbox("Select an account", list(options))
-        selected_user = options[selected_label]
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("Deactivate" if selected_user.is_active else "Activate"):
-                try:
-                    set_user_active(db, selected_user.id, not selected_user.is_active)
-                    st.success("Account status updated.")
-                    st.rerun()
-                except ValueError as exc:
-                    st.error(str(exc))
-        with col2:
+            df = pd.DataFrame(user_data)
+
+            # Search and filters
+
+            search_col, role_col, status_col = st.columns(3)
+
+            with search_col:
+                search_text = st.text_input(
+                    "🔍 Search Account",
+                    placeholder="Search name or email",
+                )
+
+            with role_col:
+                selected_role = st.selectbox(
+                    "Filter by Role",
+                    ["All"] + sorted(df["Role"].unique().tolist()),
+                )
+
+            with status_col:
+                selected_status = st.selectbox(
+                    "Filter by Status",
+                    ["All", "Active", "Inactive"],
+                )
+
+            filtered_df = df.copy()
+
+            if search_text:
+                filtered_df = filtered_df[
+                    filtered_df["Full Name"].str.contains(
+                        search_text,
+                        case=False,
+                        na=False,
+                    )
+                    |
+                    filtered_df["Email"].str.contains(
+                        search_text,
+                        case=False,
+                        na=False,
+                    )
+                ]
+
+            if selected_role != "All":
+                filtered_df = filtered_df[
+                    filtered_df["Role"] == selected_role
+                ]
+
+            if selected_status != "All":
+                filtered_df = filtered_df[
+                    filtered_df["Status"] == selected_status
+                ]
+
+            st.write(
+                f"Showing **{len(filtered_df)}** of **{total_users}** accounts."
+            )
+
+            st.dataframe(
+                filtered_df,
+                use_container_width=True,
+                hide_index=True,
+            )
+
+            # Role distribution chart
+
+            st.write("")
+            st.subheader("Role Distribution")
+
+            role_chart = (
+                df["Role"]
+                .value_counts()
+                .rename_axis("Role")
+                .reset_index(name="Number of Users")
+            )
+
+            st.bar_chart(
+                role_chart.set_index("Role"),
+                use_container_width=True,
+            )
+
+        else:
+            st.info("No user accounts have been created yet.")
+
+    # ==================================================
+    # TAB 3: MANAGE ACCOUNT
+    # ==================================================
+
+    with tab3:
+
+        st.subheader("Manage Existing Account")
+
+        st.caption(
+            "Activate or deactivate an account and reset its password."
+        )
+
+        if users:
+
+            options = {
+                f"{user.full_name} — {user.email} (ID {user.id})": user
+                for user in users
+            }
+
+            selected_label = st.selectbox(
+                "Select User Account",
+                list(options.keys()),
+            )
+
+            selected_user = options[selected_label]
+
+            st.divider()
+
+            # Selected user details
+
+            st.markdown("### Account Details")
+
+            detail_col1, detail_col2 = st.columns(2)
+
+            with detail_col1:
+                st.write("**Full Name**")
+                st.write(selected_user.full_name)
+
+                st.write("**Email Address**")
+                st.write(selected_user.email)
+
+                st.write("**Phone Number**")
+                st.write(selected_user.phone or "Not provided")
+
+            with detail_col2:
+                st.write("**Account ID**")
+                st.write(selected_user.id)
+
+                st.write("**Role**")
+                st.write(selected_user.role.value)
+
+                st.write("**Account Status**")
+
+                if selected_user.is_active:
+                    st.success("● Active")
+                else:
+                    st.error("● Inactive")
+
+            st.divider()
+
+            # Activate / deactivate
+
+            st.markdown("### Account Status")
+
+            status_col1, status_col2 = st.columns([2, 3])
+
+            with status_col1:
+
+                button_label = (
+                    "Deactivate Account"
+                    if selected_user.is_active
+                    else "Activate Account"
+                )
+
+                if st.button(
+                    button_label,
+                    use_container_width=True,
+                ):
+
+                    try:
+                        set_user_active(
+                            db,
+                            selected_user.id,
+                            not selected_user.is_active,
+                        )
+
+                        st.success("Account status updated.")
+                        st.rerun()
+
+                    except ValueError as exc:
+                        st.error(str(exc))
+
+            with status_col2:
+
+                if selected_user.is_active:
+                    st.info(
+                        "This user can currently access the system, "
+                        "subject to their assigned role."
+                    )
+                else:
+                    st.warning(
+                        "This account is currently inactive."
+                    )
+
+            st.divider()
+
+            # Reset password
+
+            st.markdown("### Reset Password")
+
             with st.form("reset_password_form"):
-                new_password = st.text_input("New password", type="password")
-                reset_clicked = st.form_submit_button("Reset password")
+
+                new_password = st.text_input(
+                    "New Password",
+                    type="password",
+                    placeholder="Enter the new password",
+                )
+
+                confirm_password = st.text_input(
+                    "Confirm New Password",
+                    type="password",
+                    placeholder="Re-enter the new password",
+                )
+
+                reset_clicked = st.form_submit_button(
+                    "🔐 Reset Password",
+                    use_container_width=True,
+                )
+
             if reset_clicked:
-                try:
-                    reset_password(db, selected_user.id, new_password)
-                    st.success("Password reset successfully.")
-                except ValueError as exc:
-                    st.error(str(exc))
+
+                if not new_password:
+                    st.error("Please enter a new password.")
+
+                elif new_password != confirm_password:
+                    st.error("The passwords do not match.")
+
+                else:
+                    try:
+                        reset_password(
+                            db,
+                            selected_user.id,
+                            new_password,
+                        )
+
+                        st.success("Password reset successfully!")
+
+                    except ValueError as exc:
+                        st.error(str(exc))
+
+        else:
+            st.info("There are no accounts available to manage.")
+
 finally:
     db.close()

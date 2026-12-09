@@ -1,156 +1,956 @@
-"""Register patients for OPD or IPD care at a medical camp."""
+"""Admin page for patient records and medical camp registrations."""
 
-import pandas as pd
 import streamlit as st
+import pandas as pd
 
 from modules.patient_management import (
-    get_all_camps,
     create_patient,
-    delete_patient,
-    delete_registration,
-    get_all_patients,
-    get_all_registrations,
     update_patient,
+    delete_patient,
+    get_all_patients,
+    create_registration,
     update_registration,
-    register_for_camp,
+    delete_registration,
+    get_all_registrations,
+    get_all_camps,
 )
-from database.models import Gender, PatientType, RegistrationStatus
-from modules.schemas import RegistrationIntakeData
-from services.settings_service import get_setting
-from utils.auth_guard import require_role
+
+from database.models import (
+    Gender,
+    PatientType,
+    RegistrationStatus,
+)
+
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
-require_role("ADMIN")
-st.title("Patient Registration")
+# ---------------------------------------------------------
+# PAGE CONFIGURATION
+# ---------------------------------------------------------
+
+st.set_page_config(
+    page_title="Patient Registration",
+    page_icon="🏥",
+    layout="wide",
+)
+
+
+# ---------------------------------------------------------
+# CUSTOM CSS
+# ---------------------------------------------------------
+
+st.markdown(
+    """
+    <style>
+
+    .main {
+        background-color: #f5f8fc;
+    }
+
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+
+    .page-title {
+        font-size: 32px;
+        font-weight: 750;
+        color: #12345a;
+        margin-bottom: 5px;
+    }
+
+    .page-subtitle {
+        color: #718096;
+        font-size: 15px;
+        margin-bottom: 25px;
+    }
+
+    .metric-card {
+        background: white;
+        padding: 22px;
+        border-radius: 14px;
+        border: 1px solid #e3eaf3;
+        box-shadow: 0 3px 12px rgba(20, 50, 90, 0.04);
+    }
+
+    .metric-label {
+        color: #718096;
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .metric-value {
+        color: #12345a;
+        font-size: 29px;
+        font-weight: 750;
+        margin-top: 5px;
+    }
+
+    .section-heading {
+        color: #12345a;
+        font-size: 21px;
+        font-weight: 700;
+        margin-top: 15px;
+        margin-bottom: 12px;
+    }
+
+    .info-box {
+        background: #eaf3ff;
+        border-left: 4px solid #2878d0;
+        padding: 14px;
+        border-radius: 7px;
+        color: #24466d;
+        margin-bottom: 15px;
+    }
+
+    div[data-testid="stForm"] {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        border: 1px solid #e3eaf3;
+    }
+
+    div.stButton > button {
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ---------------------------------------------------------
+# HELPER FUNCTIONS
+# ---------------------------------------------------------
+
+def show_metric(label, value, icon):
+    st.markdown(
+        f"""
+        <div class="metric-card">
+            <div class="metric-label">{icon} {label}</div>
+            <div class="metric-value">{value}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def display_error(error):
+    st.error(str(error))
+
+
+def enum_label(value):
+    if value is None:
+        return "-"
+
+    return value.value.replace("_", " ").title()
+
+
+# ---------------------------------------------------------
+# PAGE HEADER
+# ---------------------------------------------------------
+
+st.markdown(
+    '<div class="page-title">Patient Registration</div>',
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="page-subtitle">'
+    'Manage patient information and medical camp registrations.'
+    '</div>',
+    unsafe_allow_html=True,
+)
+
+st.divider()
+
+
+# ---------------------------------------------------------
+# DATABASE SESSION
+# ---------------------------------------------------------
 
 db = get_session()
+
 try:
-    min_severity = get_setting(db, "triage.min_severity")
-    max_severity = get_setting(db, "triage.max_severity")
+
+    # -----------------------------------------------------
+    # FETCH DATA
+    # -----------------------------------------------------
+
+    patients = get_all_patients(db, limit=500)
+
+    registrations = get_all_registrations(db, limit=500)
+
     camps = get_all_camps(db)
-    st.subheader("Register a patient")
-    if not camps:
-        st.warning("Create a medical camp before registering patients.")
-    else:
-        camp_options = {f"{camp.name} ({camp.camp_date})": camp.id for camp in camps}
-        with st.form("patient_registration_form"):
-            full_name = st.text_input("Patient full name")
-            phone = st.text_input("Phone number")
-            age = st.number_input("Age", min_value=0, max_value=120, value=30)
-            gender = st.selectbox("Gender", list(Gender), format_func=lambda item: item.value)
-            blood_group = st.text_input("Blood group", placeholder="Example: O+")
-            address = st.text_input("Address")
-            camp_label = st.selectbox("Medical camp", list(camp_options))
-            patient_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)
-            symptoms = st.text_area("Symptoms")
-            symptom_duration_days = st.number_input("Symptom duration (days)", min_value=0, value=0)
-            severity = st.slider("Triage severity", min_value=min_severity, max_value=max_severity, value=min_severity)
-            is_pregnant = st.checkbox("Currently pregnant", value=False)
-            register_clicked = st.form_submit_button("Register patient")
-        if register_clicked:
-            try:
-                patient = create_patient(
-                    db,
-                    full_name=full_name,
-                    phone=phone,
-                    age=age,
-                    gender=gender,
-                    blood_group=blood_group or None,
-                    address=address or None,
-                )
-                intake = RegistrationIntakeData(
-                    current_symptoms=symptoms,
-                    symptom_duration_days=symptom_duration_days,
-                    severity=severity,
-                    is_pregnant=is_pregnant,
-                )
-                registration, priority = register_for_camp(
-                    db,
-                    patient.id,
-                    camp_options[camp_label],
-                    patient_type,
-                    intake,
-                    raised_by=st.session_state.get("user_id"),
-                )
-                st.success(
-                    f"Patient registered successfully. Registration ID: {registration.id}; "
-                    f"token {registration.token.token_number}; priority {priority.value}."
-                )
-            except ValueError as exc:
-                st.error(str(exc))
 
-    patients = get_all_patients(db)
-    registrations = get_all_registrations(db)
-    st.subheader("Patients")
-    st.dataframe(
-        pd.DataFrame(
+    # -----------------------------------------------------
+    # DASHBOARD METRICS
+    # -----------------------------------------------------
+
+    total_patients = len(patients)
+    total_registrations = len(registrations)
+
+    active_registrations = sum(
+        1 for registration in registrations
+        if registration.status != RegistrationStatus.CANCELLED
+    )
+
+    completed_registrations = sum(
+        1 for registration in registrations
+        if registration.status == RegistrationStatus.COMPLETED
+    )
+
+    metric1, metric2, metric3, metric4 = st.columns(4)
+
+    with metric1:
+        show_metric(
+            "Total Patients",
+            total_patients,
+            "👥",
+        )
+
+    with metric2:
+        show_metric(
+            "Total Registrations",
+            total_registrations,
+            "📋",
+        )
+
+    with metric3:
+        show_metric(
+            "Active Registrations",
+            active_registrations,
+            "🟢",
+        )
+
+    with metric4:
+        show_metric(
+            "Completed",
+            completed_registrations,
+            "✅",
+        )
+
+    st.write("")
+
+    # -----------------------------------------------------
+    # MAIN TABS
+    # -----------------------------------------------------
+
+    tab1, tab2, tab3 = st.tabs(
+        [
+            "👤 Patient Management",
+            "📝 New Camp Registration",
+            "📊 Registration Records",
+        ]
+    )
+
+    # =====================================================
+    # TAB 1: PATIENT MANAGEMENT
+    # =====================================================
+
+    with tab1:
+
+        st.markdown(
+            '<div class="section-heading">Patient Management</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.write(
+            "Create new patient records, search existing patients "
+            "and update patient information."
+        )
+
+        create_tab, view_tab, edit_tab = st.tabs(
             [
-                {"ID": patient.id, "Name": patient.full_name, "Phone": patient.phone, "Age": patient.age, "Gender": patient.gender.value if patient.gender else ""}
+                "➕ Add Patient",
+                "🔍 View Patients",
+                "✏️ Edit Patient",
+            ]
+        )
+
+        # -------------------------------------------------
+        # ADD PATIENT
+        # -------------------------------------------------
+
+        with create_tab:
+
+            st.subheader("Register a New Patient")
+
+            with st.form("create_patient_form"):
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+
+                    full_name = st.text_input(
+                        "Full Name *",
+                        placeholder="Enter patient's full name",
+                    )
+
+                    phone = st.text_input(
+                        "Phone Number *",
+                        placeholder="Enter phone number",
+                    )
+
+                    age = st.number_input(
+                        "Age",
+                        min_value=0,
+                        max_value=120,
+                        value=0,
+                    )
+
+                with col2:
+
+                    gender = st.selectbox(
+                        "Gender",
+                        options=list(Gender),
+                        format_func=enum_label,
+                    )
+
+                    blood_group = st.selectbox(
+                        "Blood Group",
+                        options=[
+                            "Not specified",
+                            "A+",
+                            "A-",
+                            "B+",
+                            "B-",
+                            "AB+",
+                            "AB-",
+                            "O+",
+                            "O-",
+                        ],
+                    )
+
+                    address = st.text_input(
+                        "Address",
+                        placeholder="Enter patient address",
+                    )
+
+                st.caption("* Required fields")
+
+                submitted = st.form_submit_button(
+                    "➕ Create Patient",
+                    use_container_width=True,
+                    type="primary",
+                )
+
+                if submitted:
+
+                    if not full_name.strip():
+                        st.error("Please enter the patient's name.")
+
+                    elif not phone.strip():
+                        st.error("Please enter the patient's phone number.")
+
+                    else:
+
+                        try:
+
+                            create_patient(
+                                db,
+                                full_name=full_name.strip(),
+                                phone=phone.strip(),
+                                age=int(age) if age > 0 else None,
+                                gender=gender,
+                                blood_group=(
+                                    blood_group
+                                    if blood_group != "Not specified"
+                                    else None
+                                ),
+                                address=address.strip() or None,
+                            )
+
+                            st.success(
+                                f"Patient {full_name} created successfully!"
+                            )
+
+                            st.rerun()
+
+                        except Exception as error:
+                            display_error(error)
+
+        # -------------------------------------------------
+        # VIEW PATIENTS
+        # -------------------------------------------------
+
+        with view_tab:
+
+            st.subheader("Patient Directory")
+
+            search_name = st.text_input(
+                "Search patients by name",
+                placeholder="Enter patient name...",
+                key="patient_search_name",
+            )
+
+            search_phone = st.text_input(
+                "Search by phone number",
+                placeholder="Enter phone number...",
+                key="patient_search_phone",
+            )
+
+            filtered_patients = get_all_patients(
+                db,
+                name=search_name.strip() or None,
+                phone=search_phone.strip() or None,
+                limit=500,
+            )
+
+            if filtered_patients:
+
+                patient_data = []
+
+                for patient in filtered_patients:
+
+                    patient_data.append(
+                        {
+                            "ID": patient.id,
+                            "Name": patient.full_name,
+                            "Phone": patient.phone,
+                            "Age": patient.age if patient.age is not None else "-",
+                            "Gender": enum_label(patient.gender),
+                            "Blood Group": patient.blood_group or "-",
+                            "Address": patient.address or "-",
+                        }
+                    )
+
+                df = pd.DataFrame(patient_data)
+
+                st.dataframe(
+                    df,
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                st.caption(
+                    f"Showing {len(filtered_patients)} patient record(s)."
+                )
+
+            else:
+
+                st.info("No patient records found.")
+
+        # -------------------------------------------------
+        # EDIT PATIENT
+        # -------------------------------------------------
+
+        with edit_tab:
+
+            st.subheader("Update Patient Information")
+
+            if patients:
+
+                patient_options = {
+                    f"{patient.id} - {patient.full_name} ({patient.phone})":
+                    patient.id
+                    for patient in patients
+                }
+
+                selected_patient_label = st.selectbox(
+                    "Select Patient",
+                    options=list(patient_options.keys()),
+                )
+
+                selected_patient_id = patient_options[
+                    selected_patient_label
+                ]
+
+                selected_patient = next(
+                    patient
+                    for patient in patients
+                    if patient.id == selected_patient_id
+                )
+
+                with st.form("edit_patient_form"):
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+
+                        edit_name = st.text_input(
+                            "Full Name",
+                            value=selected_patient.full_name,
+                        )
+
+                        edit_phone = st.text_input(
+                            "Phone Number",
+                            value=selected_patient.phone,
+                        )
+
+                        edit_age = st.number_input(
+                            "Age",
+                            min_value=0,
+                            max_value=120,
+                            value=(
+                                selected_patient.age
+                                if selected_patient.age is not None
+                                else 0
+                            ),
+                        )
+
+                    with col2:
+
+                        gender_options = list(Gender)
+
+                        current_gender_index = (
+                            gender_options.index(selected_patient.gender)
+                            if selected_patient.gender in gender_options
+                            else 0
+                        )
+
+                        edit_gender = st.selectbox(
+                            "Gender",
+                            options=gender_options,
+                            index=current_gender_index,
+                            format_func=enum_label,
+                        )
+
+                        edit_blood_group = st.text_input(
+                            "Blood Group",
+                            value=selected_patient.blood_group or "",
+                        )
+
+                        edit_address = st.text_input(
+                            "Address",
+                            value=selected_patient.address or "",
+                        )
+
+                    update_submitted = st.form_submit_button(
+                        "💾 Save Changes",
+                        use_container_width=True,
+                        type="primary",
+                    )
+
+                    if update_submitted:
+
+                        if not edit_name.strip() or not edit_phone.strip():
+
+                            st.error(
+                                "Patient name and phone number are required."
+                            )
+
+                        else:
+
+                            try:
+
+                                update_patient(
+                                    db,
+                                    selected_patient_id,
+                                    full_name=edit_name.strip(),
+                                    phone=edit_phone.strip(),
+                                    age=int(edit_age) if edit_age > 0 else None,
+                                    gender=edit_gender,
+                                    blood_group=edit_blood_group.strip() or None,
+                                    address=edit_address.strip() or None,
+                                )
+
+                                st.success(
+                                    "Patient information updated successfully!"
+                                )
+
+                                st.rerun()
+
+                            except Exception as error:
+                                display_error(error)
+
+                st.divider()
+
+                with st.expander("🗑️ Delete Patient"):
+
+                    st.warning(
+                        "A patient cannot be deleted while camp registrations exist."
+                    )
+
+                    confirm_delete = st.checkbox(
+                        "I confirm that I want to delete this patient.",
+                        key="confirm_patient_delete",
+                    )
+
+                    if st.button(
+                        "Delete Selected Patient",
+                        disabled=not confirm_delete,
+                        type="primary",
+                    ):
+
+                        try:
+
+                            delete_patient(
+                                db,
+                                selected_patient_id,
+                            )
+
+                            st.success("Patient deleted successfully.")
+
+                            st.rerun()
+
+                        except Exception as error:
+                            display_error(error)
+
+            else:
+
+                st.info("No patients available to edit.")
+
+    # =====================================================
+    # TAB 2: NEW CAMP REGISTRATION
+    # =====================================================
+
+    with tab2:
+
+        st.markdown(
+            '<div class="section-heading">New Camp Registration</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.write(
+            "Register an existing patient for a medical camp."
+        )
+
+        if not patients:
+
+            st.warning(
+                "No patients are available. Create a patient record first."
+            )
+
+        elif not camps:
+
+            st.warning(
+                "No medical camps are available. Create a camp first."
+            )
+
+        else:
+
+            patient_options = {
+                f"{patient.id} - {patient.full_name} ({patient.phone})":
+                patient.id
                 for patient in patients
-            ]
-        ),
-        use_container_width=True,
-        hide_index=True,
-    )
-    if patients:
-        patient_options = {f"{patient.full_name} ({patient.phone})": patient.id for patient in patients}
-        selected_patient_label = st.selectbox("Edit or delete patient", list(patient_options))
-        selected_patient_id = patient_options[selected_patient_label]
-        selected_patient = next(patient for patient in patients if patient.id == selected_patient_id)
-        with st.form("edit_patient_form"):
-            edit_patient_name = st.text_input("Name", value=selected_patient.full_name)
-            edit_patient_phone = st.text_input("Phone", value=selected_patient.phone)
-            edit_patient_age = st.number_input("Age", min_value=0, max_value=120, value=selected_patient.age or 0)
-            save_patient_clicked = st.form_submit_button("Save patient")
-        if save_patient_clicked:
-            try:
-                update_patient(db, selected_patient_id, full_name=edit_patient_name, phone=edit_patient_phone, age=edit_patient_age)
-                st.success("Patient updated successfully.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
-        if st.button("Delete selected patient"):
-            try:
-                delete_patient(db, selected_patient_id)
-                st.success("Patient deleted successfully.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
+            }
 
-    st.subheader("Registrations")
-    st.dataframe(
-        pd.DataFrame(
-            [
-                {"ID": item.id, "Camp ID": item.camp_id, "Patient ID": item.patient_id, "Type": item.patient_type.value, "Status": item.status.value}
-                for item in registrations
+            camp_options = {
+                f"{camp.id} - {camp.name} ({camp.camp_date})":
+                camp.id
+                for camp in camps
+            }
+
+            with st.form("new_camp_registration_form"):
+
+                st.subheader("Registration Details")
+
+                selected_patient = st.selectbox(
+                    "Select Patient *",
+                    options=list(patient_options.keys()),
+                )
+
+                selected_camp = st.selectbox(
+                    "Select Medical Camp *",
+                    options=list(camp_options.keys()),
+                )
+
+                patient_type = st.selectbox(
+                    "Patient Type",
+                    options=list(PatientType),
+                    format_func=enum_label,
+                )
+
+                symptoms = st.text_area(
+                    "Symptoms / Reason for Visit",
+                    placeholder="Describe the patient's symptoms...",
+                    height=120,
+                )
+
+                st.caption("* Required fields")
+
+                registration_submitted = st.form_submit_button(
+                    "📝 Register Patient",
+                    use_container_width=True,
+                    type="primary",
+                )
+
+                if registration_submitted:
+
+                    try:
+
+                        create_registration(
+                            db,
+                            camp_id=camp_options[selected_camp],
+                            patient_id=patient_options[selected_patient],
+                            patient_type=patient_type,
+                            symptoms=symptoms.strip() or None,
+                            status=RegistrationStatus.REGISTERED,
+                        )
+
+                        st.success(
+                            "Patient successfully registered for the camp!"
+                        )
+
+                        st.rerun()
+
+                    except Exception as error:
+                        display_error(error)
+
+        st.divider()
+
+        st.subheader("Available Medical Camps")
+
+        if camps:
+
+            camp_data = []
+
+            for camp in camps:
+
+                camp_data.append(
+                    {
+                        "Camp ID": camp.id,
+                        "Camp Name": camp.name,
+                        "Date": str(camp.camp_date),
+                        "Type": enum_label(camp.camp_type),
+                        "Status": enum_label(camp.status),
+                        "Capacity": camp.capacity,
+                    }
+                )
+
+            st.dataframe(
+                pd.DataFrame(camp_data),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        else:
+
+            st.info("No medical camps available.")
+
+    # =====================================================
+    # TAB 3: REGISTRATION RECORDS
+    # =====================================================
+
+    with tab3:
+
+        st.markdown(
+            '<div class="section-heading">Registration Records</div>',
+            unsafe_allow_html=True,
+        )
+
+        st.write(
+            "View, filter and manage patient registrations."
+        )
+
+        # -------------------------------------------------
+        # FILTERS
+        # -------------------------------------------------
+
+        filter1, filter2 = st.columns(2)
+
+        with filter1:
+
+            status_filter = st.selectbox(
+                "Filter by Status",
+                options=["All"] + list(RegistrationStatus),
+                format_func=lambda value: (
+                    value if value == "All" else enum_label(value)
+                ),
+            )
+
+        with filter2:
+
+            camp_filter_options = {
+                "All Camps": None
+            }
+
+            for camp in camps:
+
+                camp_filter_options[
+                    f"{camp.id} - {camp.name}"
+                ] = camp.id
+
+            selected_camp_filter = st.selectbox(
+                "Filter by Camp",
+                options=list(camp_filter_options.keys()),
+            )
+
+        # -------------------------------------------------
+        # FETCH FILTERED REGISTRATIONS
+        # -------------------------------------------------
+
+        filtered_registrations = get_all_registrations(
+            db,
+            camp_id=camp_filter_options[selected_camp_filter],
+            status=(
+                status_filter
+                if status_filter != "All"
+                else None
+            ),
+            limit=500,
+        )
+
+        # -------------------------------------------------
+        # DISPLAY REGISTRATIONS
+        # -------------------------------------------------
+
+        if filtered_registrations:
+
+            registration_data = []
+
+            for registration in filtered_registrations:
+
+                registration_data.append(
+                    {
+                        "Registration ID": registration.id,
+                        "Patient": registration.patient.full_name,
+                        "Phone": registration.patient.phone,
+                        "Camp": registration.camp.name,
+                        "Patient Type": enum_label(
+                            registration.patient_type
+                        ),
+                        "Status": enum_label(registration.status),
+                        "Symptoms": registration.symptoms or "-",
+                        "Registered At": str(
+                            registration.registered_at
+                        ),
+                    }
+                )
+
+            st.dataframe(
+                pd.DataFrame(registration_data),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+            st.caption(
+                f"{len(filtered_registrations)} registration(s) found."
+            )
+
+        else:
+
+            st.info("No registrations match the selected filters.")
+
+        # -------------------------------------------------
+        # EDIT REGISTRATION
+        # -------------------------------------------------
+
+        st.divider()
+
+        st.subheader("Manage Registration")
+
+        if registrations:
+
+            registration_options = {
+                (
+                    f"{registration.id} - "
+                    f"{registration.patient.full_name} - "
+                    f"{registration.camp.name}"
+                ): registration.id
+                for registration in registrations
+            }
+
+            selected_registration_label = st.selectbox(
+                "Select Registration",
+                options=list(registration_options.keys()),
+            )
+
+            selected_registration_id = registration_options[
+                selected_registration_label
             ]
-        ),
-        use_container_width=True,
-        hide_index=True,
-    )
-    if registrations:
-        registration_options = {f"Registration {item.id} (Patient {item.patient_id})": item.id for item in registrations}
-        selected_registration = st.selectbox("Edit or delete registration", list(registration_options))
-        selected_registration_id = registration_options[selected_registration]
-        with st.form("edit_registration_form"):
-            edit_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)
-            edit_status = st.selectbox("Status", list(RegistrationStatus), format_func=lambda item: item.value)
-            save_registration_clicked = st.form_submit_button("Save registration")
-        if save_registration_clicked:
-            try:
-                update_registration(db, selected_registration_id, patient_type=edit_type, status=edit_status)
-                st.success("Registration updated successfully.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
-        if st.button("Delete selected registration"):
-            try:
-                delete_registration(db, selected_registration_id)
-                st.success("Registration deleted successfully.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
+
+            selected_registration = next(
+                registration
+                for registration in registrations
+                if registration.id == selected_registration_id
+            )
+
+            with st.form("edit_registration_form"):
+
+                edit_patient_type = st.selectbox(
+                    "Patient Type",
+                    options=list(PatientType),
+                    index=list(PatientType).index(
+                        selected_registration.patient_type
+                    ),
+                    format_func=enum_label,
+                )
+
+                edit_status = st.selectbox(
+                    "Registration Status",
+                    options=list(RegistrationStatus),
+                    index=list(RegistrationStatus).index(
+                        selected_registration.status
+                    ),
+                    format_func=enum_label,
+                )
+
+                edit_symptoms = st.text_area(
+                    "Symptoms",
+                    value=selected_registration.symptoms or "",
+                )
+
+                registration_update = st.form_submit_button(
+                    "💾 Update Registration",
+                    use_container_width=True,
+                    type="primary",
+                )
+
+                if registration_update:
+
+                    try:
+
+                        update_registration(
+                            db,
+                            selected_registration_id,
+                            patient_type=edit_patient_type,
+                            status=edit_status,
+                            symptoms=edit_symptoms.strip() or None,
+                        )
+
+                        st.success(
+                            "Registration updated successfully!"
+                        )
+
+                        st.rerun()
+
+                    except Exception as error:
+                        display_error(error)
+
+            # -------------------------------------------------
+            # DELETE REGISTRATION
+            # -------------------------------------------------
+
+            with st.expander("🗑️ Delete Registration"):
+
+                st.warning(
+                    "This permanently removes the selected registration."
+                )
+
+                confirm_registration_delete = st.checkbox(
+                    "I confirm that I want to delete this registration.",
+                    key="confirm_registration_delete",
+                )
+
+                if st.button(
+                    "Delete Registration",
+                    disabled=not confirm_registration_delete,
+                ):
+
+                    try:
+
+                        delete_registration(
+                            db,
+                            selected_registration_id,
+                        )
+
+                        st.success(
+                            "Registration deleted successfully."
+                        )
+
+                        st.rerun()
+
+                    except Exception as error:
+                        display_error(error)
+
+        else:
+
+            st.info("There are no registrations to manage.")
+
 finally:
+
     db.close()
