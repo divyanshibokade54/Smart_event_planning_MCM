@@ -681,7 +681,12 @@ def _pages_for_role(role: str):
 
         return {
             "Administration": [
-                dashboard,
+                st.Page(
+                    "views/admin/dashboard.py",
+                    title="Analytics Dashboard",
+                    icon="📊",
+                    default=True,
+                ),
                 st.Page(
                     "views/admin/1_Camps.py",
                     title="Camps",

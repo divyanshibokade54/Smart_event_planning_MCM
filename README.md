@@ -1,5 +1,73 @@
 # Medical Camp Management Database
 
+## B7 Analytics and administrator dashboard
+
+The B7 release adds a read-only analytics service in `services/analytics_service.py` and a dedicated administrator dashboard at `views/admin/dashboard.py`. The dashboard is available to administrators through the Analytics Dashboard navigation item and includes KPI cards, OPD/IPD charts, doctor utilization, resource consumption, registrations over time, capacity utilization, live emergencies, queue health, idle-doctor warnings, bed occupancy, low-stock and expiry warnings, camp filtering, and CSV downloads. Expensive analytics queries are cached in Streamlit for 30 seconds. B7 does not add database tables; it reads the existing 21-table schema.
+
+### Setup
+
+Create a virtual environment, install dependencies, initialize and seed the database, then start Streamlit:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m database.reset_db --seed
+python -m streamlit run app.py
+```
+
+Type `RESET` when the reset command asks for confirmation. The application opens at `http://localhost:8501`. Run tests with `python -m pytest -q`. The default database is SQLite at `medical_camp.db`; `DATABASE_URL` can be overridden in `.env` or the environment.
+
+### Demo credentials and permissions
+
+| Role | Demo account | Main permissions |
+|---|---|---|
+| Administrator | `admin@medicalcamp.local` / `admin123` | Analytics dashboard, camps, patients, doctors, resources, users, emergencies, and settings |
+| Coordinator | `coordinator@medicalcamp.local` / `coord123` | Camps, locations, resources, and operational coordination |
+| Doctor | `doctor@medicalcamp.local` / `doctor123` | Assigned queue, consultations, patient details, and emergency response |
+| Patient | `patient@medicalcamp.local` / `patient123` | Profile/history, camp registration, tokens, and notifications |
+
+### Folder structure
+
+The project uses `app.py` as the Streamlit entry point, `views/` for role-specific screens, `modules/` as thin UI entry points, `services/` for business rules and analytics, `crud/` for database operations, `database/` for SQLAlchemy models/initialization/seeding, `api/` for FastAPI endpoints, `utils/` for sessions and authorization, and `tests/` for automated tests.
+
+### Notification events
+
+| Event | Trigger | Recipients/channel |
+|---|---|---|
+| Patient registration | Patient registration and token creation | Patient in-app notification; email hook |
+| Urgent/emergency triage | High-severity intake or emergency alert | Assigned doctor, administrators, coordinators, and linked staff for critical alerts |
+| Doctor allocation | Doctor assigned to a camp or emergency | Doctor and coordination team |
+| Low stock | Allocation reaches or falls below reorder level | Administrator/coordinator notification hook |
+| Expiry warning | Resource expires within 30 days | Administrator/coordinator dashboard warning |
+| Camp cancellation/time change | Camp becomes unavailable or schedule changes | Registered patients through the notification hook |
+
+### Analytics relationships
+
+```mermaid
+erDiagram
+    USERS ||--o| PATIENTS : owns
+    USERS ||--o{ DOCTORS : links
+    LOCATIONS ||--o{ MEDICAL_CAMPS : hosts
+    MEDICAL_CAMPS ||--o{ PATIENT_REGISTRATIONS : receives
+    PATIENTS ||--o{ PATIENT_REGISTRATIONS : makes
+    PATIENT_REGISTRATIONS ||--o| REGISTRATION_INTAKE : has
+    PATIENT_REGISTRATIONS ||--o| TOKENS : receives
+    MEDICAL_CAMPS ||--o{ DOCTOR_ALLOCATIONS : assigns
+    DOCTORS ||--o{ DOCTOR_ALLOCATIONS : works
+    MEDICAL_CAMPS ||--o{ RESOURCE_ALLOCATIONS : consumes
+    RESOURCES ||--o{ RESOURCE_ALLOCATIONS : supplies
+    MEDICAL_CAMPS ||--o{ BEDS : provides
+    BEDS ||--o{ ADMISSIONS : used_by
+    MEDICAL_CAMPS ||--o{ EMERGENCY_ALERTS : raises
+    EMERGENCY_ALERTS ||--o{ ALERT_NOTIFICATIONS : creates
+```
+
+### Five-minute demonstration script
+
+Log in as the demo patient and open Available Camps. Open or update the patient profile history, choose a camp, submit the registration intake, and show the generated registration ID and queue token. Submit an urgent symptom such as chest pain or breathing difficulty; the triage service raises an emergency alert, assigns an available doctor, and creates notifications through the configured delivery hook. Log in as the doctor to show the assigned queue and emergency notification, then log in as the administrator and open Analytics Dashboard to show the updated KPI cards, emergency panel, queue health, and camp performance. Finally, change the camp schedule from the Camps page and demonstrate the camp notification event for registered patients. The current notification delivery function is intentionally a pluggable B5 hook; in-app records are persisted and the email channel can be connected to an SMTP/provider implementation.
+
 ## Complete Project Report
 
 The complete project report is available in [PROJECT_REPORT.md](PROJECT_REPORT.md).
