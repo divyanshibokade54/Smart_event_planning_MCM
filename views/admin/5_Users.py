@@ -4,6 +4,8 @@ import pandas as pd
 import streamlit as st
 
 from database.models import UserRole
+from services.doctor_service import link_doctor_user
+from crud.doctors import get_all_doctors
 from services.auth_service import (
     get_all_users,
     register_user,
@@ -128,6 +130,7 @@ try:
     # --------------------------------------------------
 
     users = get_all_users(db)
+    doctor_profiles = get_all_doctors(db, limit=500)
 
     total_users = len(users)
     active_users = sum(1 for user in users if user.is_active)
@@ -268,6 +271,19 @@ try:
                     format_func=lambda item: item.value,
                 )
 
+                available_doctors = [doctor for doctor in doctor_profiles if doctor.user_id is None]
+                doctor_profile = None
+                if role == UserRole.DOCTOR:
+                    doctor_options = {"Do not link now": None} | {
+                        f"{doctor.full_name} (ID {doctor.id})": doctor.id
+                        for doctor in available_doctors
+                    }
+                    doctor_profile = st.selectbox(
+                        "Link doctor profile",
+                        list(doctor_options),
+                        help="Only doctor profiles without an account are shown.",
+                    )
+
             password = st.text_input(
                 "Temporary Password *",
                 type="password",
@@ -297,7 +313,7 @@ try:
 
             else:
                 try:
-                    register_user(
+                    created_user = register_user(
                         db,
                         full_name=full_name.strip(),
                         email=email.strip(),
@@ -306,6 +322,8 @@ try:
                         phone=phone.strip() or None,
                         actor_role=UserRole.ADMIN,
                     )
+                    if role == UserRole.DOCTOR and doctor_profile is not None:
+                        link_doctor_user(db, doctor_profile and doctor_options[doctor_profile], created_user.id)
 
                     st.success("Staff account created successfully!")
                     st.rerun()
@@ -576,6 +594,35 @@ try:
 
         else:
             st.info("There are no accounts available to manage.")
+
+    st.divider()
+    st.subheader("Link doctor profiles to accounts")
+    st.caption("A doctor account can be linked to only one doctor profile, and each profile can have one account.")
+    if doctor_profiles:
+        profile_options = {f"{doctor.full_name} (ID {doctor.id})": doctor for doctor in doctor_profiles}
+        selected_profile_label = st.selectbox("Doctor profile", list(profile_options), key="link_doctor_profile")
+        selected_profile = profile_options[selected_profile_label]
+        doctor_users = {"Unlinked": None} | {
+            f"{user.full_name} — {user.email}": user.id
+            for user in users if user.role == UserRole.DOCTOR
+        }
+        current_user_label = next((label for label, user_id in doctor_users.items() if user_id == selected_profile.user_id), "Unlinked")
+        selected_user_label = st.selectbox(
+            "Doctor account",
+            list(doctor_users),
+            index=list(doctor_users).index(current_user_label),
+            key="link_doctor_account",
+        )
+        if st.button("Link doctor account", key="link_doctor_button"):
+            try:
+                if doctor_users[selected_user_label] is None:
+                    st.error("Select a DOCTOR account to link.")
+                else:
+                    link_doctor_user(db, selected_profile.id, doctor_users[selected_user_label])
+                    st.success("Doctor profile linked successfully.")
+                    st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
 
 finally:
     db.close()

@@ -489,7 +489,7 @@ try:
                         "Unit": resource.unit,
                         "Reorder Level": resource.reorder_level,
                         "Expiry Date": (
-                            resource.expiry_date
+                            resource.expiry_date.strftime("%Y-%m-%d")
                             if resource.expiry_date
                             else "-"
                         ),

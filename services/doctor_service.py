@@ -3,6 +3,7 @@
 from datetime import date
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from crud.camps import get_all_camps
@@ -19,7 +20,30 @@ from crud.doctors import (
     update_doctor,
     update_specialization,
 )
-from database.models import Doctor, DoctorAllocation, DoctorAvailability, MedicalCamp
+from database.models import Doctor, DoctorAllocation, DoctorAvailability, MedicalCamp, User, UserRole
+
+
+def link_doctor_user(db: Session, doctor_id: int, user_id: int) -> Doctor:
+    """Link a doctor profile to one doctor login account."""
+    doctor = db.get(Doctor, doctor_id)
+    if doctor is None:
+        raise ValueError("Doctor profile not found")
+    user = db.get(User, user_id)
+    if user is None:
+        raise ValueError("User account not found")
+    if user.role != UserRole.DOCTOR:
+        raise ValueError("Only a DOCTOR user account can be linked to a doctor profile")
+    linked_doctor = db.scalar(select(Doctor).where(Doctor.user_id == user_id, Doctor.id != doctor_id))
+    if linked_doctor is not None:
+        raise ValueError(f"User account is already linked to doctor profile '{linked_doctor.full_name}'")
+    doctor.user_id = user_id
+    try:
+        db.commit()
+        db.refresh(doctor)
+        return doctor
+    except IntegrityError as exc:
+        db.rollback()
+        raise ValueError("User account is already linked to another doctor profile") from exc
 
 
 def allocate_doctor(db: Session, doctor_id: int, camp_id: int, room_label: str | None = None) -> DoctorAllocation:
@@ -73,6 +97,7 @@ __all__ = [
     "create_doctor_allocation",
     "allocate_doctor",
     "doctor_workload",
+    "link_doctor_user",
     "create_specialization",
     "delete_doctor",
     "delete_specialization",
