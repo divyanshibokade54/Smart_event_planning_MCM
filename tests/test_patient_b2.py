@@ -85,6 +85,30 @@ def test_registration_saves_intake_and_urgent_priority(db: Session):
     assert registration.intake.severity == 2
 
 
+def test_admin_style_registration_gets_token(db: Session):
+    """The admin registration flow uses the same intake/triage/token service."""
+    camp = make_camp(db)
+    patient = create_patient(db, "Admin Registered Patient", "+919999000099", age=30)
+
+    registration, priority = register_for_camp(
+        db,
+        patient.id,
+        camp.id,
+        PatientType.OUTPATIENT,
+        {
+            "current_symptoms": "Fever",
+            "symptom_duration_days": 3,
+            "severity": 2,
+        },
+    )
+
+    assert registration.intake is not None
+    assert registration.intake.current_symptoms == "Fever"
+    assert registration.token is not None
+    assert registration.token.token_number == 1
+    assert priority == TokenPriority.NORMAL
+
+
 def test_senior_or_pregnant_patient_gets_senior_priority(db: Session):
     """Age sixty or pregnancy produces senior priority when not urgent."""
     camp = make_camp(db)

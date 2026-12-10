@@ -8,12 +8,12 @@ from modules.patient_management import (
     update_patient,
     delete_patient,
     get_all_patients,
-    create_registration,
     update_registration,
     delete_registration,
     get_all_registrations,
     get_all_camps,
 )
+from services.patient_service import register_for_camp
 
 from database.models import (
     Gender,
@@ -654,10 +654,25 @@ try:
                     format_func=enum_label,
                 )
 
-                symptoms = st.text_area(
-                    "Symptoms / Reason for Visit",
+                current_symptoms = st.text_area(
+                    "Current Symptoms / Reason for Visit",
                     placeholder="Describe the patient's symptoms...",
                     height=120,
+                )
+
+                symptom_duration_days = st.number_input(
+                    "Symptom Duration (days)",
+                    min_value=0,
+                    value=0,
+                    step=1,
+                )
+
+                severity = st.slider(
+                    "Severity",
+                    min_value=1,
+                    max_value=5,
+                    value=1,
+                    help="1 is mild and 5 is severe.",
                 )
 
                 st.caption("* Required fields")
@@ -672,23 +687,28 @@ try:
 
                     try:
 
-                        create_registration(
+                        registration, priority = register_for_camp(
                             db,
-                            camp_id=camp_options[selected_camp],
                             patient_id=patient_options[selected_patient],
+                            camp_id=camp_options[selected_camp],
                             patient_type=patient_type,
-                            symptoms=symptoms.strip() or None,
-                            status=RegistrationStatus.REGISTERED,
+                            intake={
+                                "current_symptoms": current_symptoms.strip(),
+                                "symptom_duration_days": int(symptom_duration_days),
+                                "severity": int(severity),
+                            },
                         )
 
                         st.success(
-                            "Patient successfully registered for the camp!"
+                            f"Patient successfully registered. Token: "
+                            f"{registration.token.token_number if registration.token else '-'} "
+                            f"| Priority: {priority.value}."
                         )
 
                         st.rerun()
 
-                    except Exception as error:
-                        display_error(error)
+                    except ValueError as error:
+                        st.error(str(error))
 
         st.divider()
 
