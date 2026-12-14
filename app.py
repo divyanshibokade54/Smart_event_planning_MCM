@@ -708,6 +708,11 @@ def _pages_for_role(role: str):
                     icon="📦",
                 ),
                 st.Page(
+                    "views/admin/6_Live_Queue.py",
+                    title="Live Queue",
+                    icon="🔢",
+                ),
+                st.Page(
                     "views/admin/5_Users.py",
                     title="User Management",
                     icon="👥",
@@ -720,6 +725,11 @@ def _pages_for_role(role: str):
         return {
             "Coordination": [
                 dashboard,
+                st.Page(
+                    "views/admin/6_Live_Queue.py",
+                    title="Live Queue",
+                    icon="🔢",
+                ),
                 st.Page(
                     "views/admin/1_Camps.py",
                     title="Camps",
