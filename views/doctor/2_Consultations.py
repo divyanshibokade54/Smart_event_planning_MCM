@@ -1,11 +1,106 @@
-"""Placeholder for doctor consultations."""
+"""Consultation workspace for the logged-in doctor."""
 
 import streamlit as st
 
 from utils.auth_guard import require_role
+from utils.db_session import get_session
+from database.models import PatientType
+from services.consultation_service import (
+    admit_current_patient, call_next_patient, complete_current_patient, discharge_current_patient,
+    get_current_token, get_doctor_camps, get_doctor_for_user, get_free_beds, save_consultation,
+)
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
 require_role("DOCTOR")
 st.title("Consultations")
-st.info("Consultation operations will be added in Phase B3.")
+
+db = get_session()
+try:
+    doctor = get_doctor_for_user(db, st.session_state.get("user_id"))
+    if doctor is None:
+        st.error("No active doctor profile is linked to this account.")
+        st.stop()
+    token = get_current_token(db, doctor.id)
+    if token is None:
+        camps = get_doctor_camps(db, doctor.id)
+        if not camps:
+            st.info("You are not allocated to a camp yet.")
+        else:
+            options = {f"{camp.name} ({camp.camp_date})": camp.id for camp in camps}
+            selected = st.selectbox("Camp", list(options))
+            if st.button("Call next patient", type="primary"):
+                try:
+                    call_next_patient(db, doctor.id, options[selected])
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+        st.stop()
+
+    registration = token.registration
+    patient = registration.patient
+    intake = registration.intake
+    history = patient.medical_history
+    st.subheader(f"Current patient — Token {token.token_number}")
+    cols = st.columns(4)
+    cols[0].metric("Name", patient.full_name)
+    cols[1].metric("Age", patient.age if patient.age is not None else "—")
+    cols[2].metric("Patient type", registration.patient_type.value)
+    cols[3].metric("Severity", intake.severity if intake else "—")
+    st.write(f"**Current symptoms:** {registration.symptoms or (intake.current_symptoms if intake else '—')}")
+    with st.expander("Registration intake", expanded=True):
+        st.write({"Symptoms": intake.current_symptoms if intake else None, "Duration": intake.symptom_duration_days if intake else None,
+                  "Severity": intake.severity if intake else None, "Temperature": intake.temperature if intake else None,
+                  "Blood pressure": intake.blood_pressure if intake else None})
+    with st.expander("Saved medical history", expanded=True):
+        st.write({"Allergies": history.allergies if history else None, "Chronic conditions": history.chronic_conditions if history else None,
+                  "Medications": history.current_medications if history else None})
+    with st.form("consultation_form"):
+        diagnosis = st.text_area("Diagnosis")
+        prescription = st.text_area("Prescription")
+        notes = st.text_area("Notes")
+        save_clicked = st.form_submit_button("Save consultation", type="primary")
+    if save_clicked:
+        try:
+            save_consultation(db, doctor.id, token.id, diagnosis.strip() or None, prescription.strip() or None, notes.strip() or None)
+            st.success("Consultation saved.")
+        except ValueError as exc:
+            st.error(str(exc))
+    action_cols = st.columns(3)
+    with action_cols[0]:
+        if st.button("Complete consultation"):
+            try:
+                complete_current_patient(db, doctor.id, token.id)
+                st.success("Consultation completed.")
+                st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    if registration.patient_type == PatientType.INPATIENT:
+        admission = registration.admission
+        if admission is None or admission.discharged_at is not None:
+            beds = get_free_beds(db, doctor.id, token.id)
+            if beds:
+                with action_cols[1]:
+                    bed_options = {f"Bed {bed.bed_number}": bed.id for bed in beds}
+                    selected_bed = st.selectbox("Free bed", list(bed_options))
+                    if st.button("Admit to bed"):
+                        try:
+                            admit_current_patient(db, doctor.id, token.id, bed_options[selected_bed])
+                            st.success("Patient admitted.")
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+            else:
+                st.info("No free beds are available in this camp.")
+        else:
+            st.info(f"Admitted to bed {admission.bed.bed_number}.")
+            with action_cols[2]:
+                if st.button("Discharge"):
+                    try:
+                        discharge_current_patient(db, doctor.id, token.id)
+                        st.success("Patient discharged.")
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+finally:
+    db.close()
