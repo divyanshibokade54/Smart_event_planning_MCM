@@ -1,3 +1,4 @@
+
 """Admin-only user account management."""
 
 import pandas as pd
@@ -6,14 +7,15 @@ import streamlit as st
 from database.models import UserRole
 from services.doctor_service import link_doctor_user
 from crud.doctors import get_all_doctors
-from services.auth_service import (
-    get_all_users,
-    register_user,
-    reset_password,
-    set_user_active,
-)
 from utils.auth_guard import require_role
 from utils.db_session import get_session
+from utils.api_client import (
+    APIError,
+    get_users,
+    create_user,
+    patch_user,
+    reset_user_password,
+)
 
 
 # --------------------------------------------------
@@ -76,14 +78,6 @@ st.markdown(
         margin-top: 5px;
     }
 
-    .section-card {
-        background: white;
-        padding: 22px;
-        border-radius: 12px;
-        border: 1px solid #e5edf5;
-        margin-bottom: 18px;
-    }
-
     div.stButton > button {
         border-radius: 8px;
         font-weight: 600;
@@ -126,26 +120,43 @@ db = get_session()
 try:
 
     # --------------------------------------------------
-    # FETCH USERS
+    # FETCH USERS THROUGH FASTAPI
     # --------------------------------------------------
 
-    users = get_all_users(db)
+    try:
+        users = get_users()
+
+    except APIError as exc:
+        st.error(f"Unable to load users from FastAPI: {exc}")
+        st.stop()
+
+    # Doctor profiles are still retrieved through the database
+    # because doctor profile linking is handled by the existing service.
+
     doctor_profiles = get_all_doctors(db, limit=500)
 
+    # --------------------------------------------------
+    # ACCOUNT STATISTICS
+    # --------------------------------------------------
+
     total_users = len(users)
-    active_users = sum(1 for user in users if user.is_active)
+
+    active_users = sum(
+        1 for user in users if user["is_active"]
+    )
+
     inactive_users = total_users - active_users
 
     admin_count = sum(
-        1 for user in users if user.role == UserRole.ADMIN
+        1 for user in users if user["role"] == UserRole.ADMIN.value
     )
 
     coordinator_count = sum(
-        1 for user in users if user.role == UserRole.COORDINATOR
+        1 for user in users if user["role"] == UserRole.COORDINATOR.value
     )
 
     doctor_count = sum(
-        1 for user in users if user.role == UserRole.DOCTOR
+        1 for user in users if user["role"] == UserRole.DOCTOR.value
     )
 
     # --------------------------------------------------
@@ -271,18 +282,32 @@ try:
                     format_func=lambda item: item.value,
                 )
 
-                available_doctors = [doctor for doctor in doctor_profiles if doctor.user_id is None]
-                doctor_profile = None
+                doctor_profile_id = None
+
                 if role == UserRole.DOCTOR:
-                    doctor_options = {"Do not link now": None} | {
+
+                    available_doctors = [
+                        doctor
+                        for doctor in doctor_profiles
+                        if doctor.user_id is None
+                    ]
+
+                    doctor_options = {
+                        "Do not link now": None
+                    }
+
+                    doctor_options.update({
                         f"{doctor.full_name} (ID {doctor.id})": doctor.id
                         for doctor in available_doctors
-                    }
-                    doctor_profile = st.selectbox(
+                    })
+
+                    selected_doctor = st.selectbox(
                         "Link doctor profile",
-                        list(doctor_options),
+                        list(doctor_options.keys()),
                         help="Only doctor profiles without an account are shown.",
                     )
+
+                    doctor_profile_id = doctor_options[selected_doctor]
 
             password = st.text_input(
                 "Temporary Password *",
@@ -312,23 +337,47 @@ try:
                 st.error("Please enter a temporary password.")
 
             else:
-                try:
-                    created_user = register_user(
-                        db,
-                        full_name=full_name.strip(),
-                        email=email.strip(),
-                        password=password,
-                        role=role,
-                        phone=phone.strip() or None,
-                        actor_role=UserRole.ADMIN,
-                    )
-                    if role == UserRole.DOCTOR and doctor_profile is not None:
-                        link_doctor_user(db, doctor_profile and doctor_options[doctor_profile], created_user.id)
 
-                    st.success("Staff account created successfully!")
+                try:
+
+                    # Create account through FastAPI
+
+                    created_user = create_user({
+                        "full_name": full_name.strip(),
+                        "email": email.strip(),
+                        "password": password,
+                        "role": role.value,
+                        "phone": phone.strip() or None,
+                    })
+
+                    # Link doctor profile using existing service
+
+                    if (
+                        role == UserRole.DOCTOR
+                        and doctor_profile_id is not None
+                    ):
+
+                        try:
+                            link_doctor_user(
+                                db,
+                                doctor_profile_id,
+                                created_user["id"],
+                            )
+
+                        except ValueError as exc:
+                            st.warning(
+                                "The account was created, but doctor "
+                                f"profile linking failed: {exc}"
+                            )
+                            st.rerun()
+
+                    st.success(
+                        "Staff account created successfully!"
+                    )
+
                     st.rerun()
 
-                except ValueError as exc:
+                except APIError as exc:
                     st.error(str(exc))
 
     # ==================================================
@@ -345,17 +394,17 @@ try:
 
         if users:
 
-            # Convert user records into a DataFrame
+            # Convert API dictionaries into a DataFrame
 
             user_data = [
                 {
-                    "ID": user.id,
-                    "Full Name": user.full_name,
-                    "Email": user.email,
-                    "Role": user.role.value,
-                    "Phone": user.phone or "-",
+                    "ID": user["id"],
+                    "Full Name": user["user_name"],
+                    "Email": user["email"],
+                    "Role": user["role"],
+                    "Phone": user["phone"] or "-",
                     "Status": (
-                        "Active" if user.is_active else "Inactive"
+                        "Active" if user["is_active"] else "Inactive"
                     ),
                 }
                 for user in users
@@ -388,6 +437,7 @@ try:
             filtered_df = df.copy()
 
             if search_text:
+
                 filtered_df = filtered_df[
                     filtered_df["Full Name"].str.contains(
                         search_text,
@@ -403,17 +453,20 @@ try:
                 ]
 
             if selected_role != "All":
+
                 filtered_df = filtered_df[
                     filtered_df["Role"] == selected_role
                 ]
 
             if selected_status != "All":
+
                 filtered_df = filtered_df[
                     filtered_df["Status"] == selected_status
                 ]
 
             st.write(
-                f"Showing **{len(filtered_df)}** of **{total_users}** accounts."
+                f"Showing **{len(filtered_df)}** of "
+                f"**{total_users}** accounts."
             )
 
             st.dataframe(
@@ -457,7 +510,8 @@ try:
         if users:
 
             options = {
-                f"{user.full_name} — {user.email} (ID {user.id})": user
+                f"{user['user_name']} — {user['email']} "
+                f"(ID {user['id']})": user
                 for user in users
             }
 
@@ -470,39 +524,47 @@ try:
 
             st.divider()
 
-            # Selected user details
+            # --------------------------------------------------
+            # SELECTED USER DETAILS
+            # --------------------------------------------------
 
             st.markdown("### Account Details")
 
             detail_col1, detail_col2 = st.columns(2)
 
             with detail_col1:
+
                 st.write("**Full Name**")
-                st.write(selected_user.full_name)
+                st.write(selected_user["user_name"])
 
                 st.write("**Email Address**")
-                st.write(selected_user.email)
+                st.write(selected_user["email"])
 
                 st.write("**Phone Number**")
-                st.write(selected_user.phone or "Not provided")
+                st.write(
+                    selected_user["phone"] or "Not provided"
+                )
 
             with detail_col2:
+
                 st.write("**Account ID**")
-                st.write(selected_user.id)
+                st.write(selected_user["id"])
 
                 st.write("**Role**")
-                st.write(selected_user.role.value)
+                st.write(selected_user["role"])
 
                 st.write("**Account Status**")
 
-                if selected_user.is_active:
+                if selected_user["is_active"]:
                     st.success("● Active")
                 else:
                     st.error("● Inactive")
 
             st.divider()
 
-            # Activate / deactivate
+            # --------------------------------------------------
+            # ACTIVATE / DEACTIVATE ACCOUNT
+            # --------------------------------------------------
 
             st.markdown("### Account Status")
 
@@ -512,7 +574,7 @@ try:
 
                 button_label = (
                     "Deactivate Account"
-                    if selected_user.is_active
+                    if selected_user["is_active"]
                     else "Activate Account"
                 )
 
@@ -522,33 +584,41 @@ try:
                 ):
 
                     try:
-                        set_user_active(
-                            db,
-                            selected_user.id,
-                            not selected_user.is_active,
+
+                        patch_user(
+                            selected_user["id"],
+                            {
+                                "is_active": not selected_user["is_active"]
+                            },
                         )
 
                         st.success("Account status updated.")
+
                         st.rerun()
 
-                    except ValueError as exc:
+                    except APIError as exc:
                         st.error(str(exc))
 
             with status_col2:
 
-                if selected_user.is_active:
+                if selected_user["is_active"]:
+
                     st.info(
                         "This user can currently access the system, "
                         "subject to their assigned role."
                     )
+
                 else:
+
                     st.warning(
                         "This account is currently inactive."
                     )
 
             st.divider()
 
-            # Reset password
+            # --------------------------------------------------
+            # RESET PASSWORD
+            # --------------------------------------------------
 
             st.markdown("### Reset Password")
 
@@ -574,53 +644,118 @@ try:
             if reset_clicked:
 
                 if not new_password:
+
                     st.error("Please enter a new password.")
 
                 elif new_password != confirm_password:
+
                     st.error("The passwords do not match.")
 
                 else:
+
                     try:
-                        reset_password(
-                            db,
-                            selected_user.id,
+
+                        reset_user_password(
+                            selected_user["id"],
                             new_password,
                         )
 
-                        st.success("Password reset successfully!")
+                        st.success(
+                            "Password reset successfully!"
+                        )
 
-                    except ValueError as exc:
+                    except APIError as exc:
                         st.error(str(exc))
 
         else:
+
             st.info("There are no accounts available to manage.")
 
+    # ==================================================
+    # DOCTOR PROFILE LINKING
+    # ==================================================
+
     st.divider()
-    st.subheader("Link doctor profiles to accounts")
-    st.caption("A doctor account can be linked to only one doctor profile, and each profile can have one account.")
+
+    st.subheader("Link Doctor Profiles to Accounts")
+
+    st.caption(
+        "A doctor account can be linked to only one doctor profile, "
+        "and each profile can have one account."
+    )
+
     if doctor_profiles:
-        profile_options = {f"{doctor.full_name} (ID {doctor.id})": doctor for doctor in doctor_profiles}
-        selected_profile_label = st.selectbox("Doctor profile", list(profile_options), key="link_doctor_profile")
-        selected_profile = profile_options[selected_profile_label]
-        doctor_users = {"Unlinked": None} | {
-            f"{user.full_name} — {user.email}": user.id
-            for user in users if user.role == UserRole.DOCTOR
+
+        profile_options = {
+            f"{doctor.full_name} (ID {doctor.id})": doctor
+            for doctor in doctor_profiles
         }
-        current_user_label = next((label for label, user_id in doctor_users.items() if user_id == selected_profile.user_id), "Unlinked")
+
+        selected_profile_label = st.selectbox(
+            "Doctor Profile",
+            list(profile_options.keys()),
+            key="link_doctor_profile",
+        )
+
+        selected_profile = profile_options[selected_profile_label]
+
+        doctor_users = {
+            "Unlinked": None
+        }
+
+        doctor_users.update({
+            f"{user['user_name']} — {user['email']}": user["id"]
+            for user in users
+            if user["role"] == UserRole.DOCTOR.value
+        })
+
+        current_user_label = next(
+            (
+                label
+                for label, user_id in doctor_users.items()
+                if user_id == selected_profile.user_id
+            ),
+            "Unlinked",
+        )
+
         selected_user_label = st.selectbox(
-            "Doctor account",
-            list(doctor_users),
-            index=list(doctor_users).index(current_user_label),
+            "Doctor Account",
+            list(doctor_users.keys()),
+            index=list(doctor_users.keys()).index(
+                current_user_label
+            ),
             key="link_doctor_account",
         )
-        if st.button("Link doctor account", key="link_doctor_button"):
+
+        if st.button(
+            "Link Doctor Account",
+            key="link_doctor_button",
+        ):
+
             try:
-                if doctor_users[selected_user_label] is None:
+
+                selected_doctor_user_id = doctor_users[
+                    selected_user_label
+                ]
+
+                if selected_doctor_user_id is None:
+
                     st.error("Select a DOCTOR account to link.")
+
                 else:
-                    link_doctor_user(db, selected_profile.id, doctor_users[selected_user_label])
-                    st.success("Doctor profile linked successfully.")
+
+                    link_doctor_user(
+                        db,
+                        selected_profile.id,
+                        selected_doctor_user_id,
+                    )
+
+                    st.success(
+                        "Doctor profile linked successfully."
+                    )
+
                     st.rerun()
+
             except ValueError as exc:
                 st.error(str(exc))
 
