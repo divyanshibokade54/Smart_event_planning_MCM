@@ -1,0 +1,472 @@
+from sqlalchemy import inspect, select, func
+
+from databse.connection import SessionLocal, engine
+from databse.models import (
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,from sqlalchemy import inspect, select, func
+
+from databse.connection import SessionLocal, engine
+from databse.models import (
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,
+    PatientRegistration,
+)
+
+
+# All project entities
+TABLE_MODELS = [
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,
+    PatientRegistration,
+]
+
+
+def verify_table_records(db):
+    print("\n========== TABLE RECORD VERIFICATION ==========")
+
+    for model in TABLE_MODELS:
+        count = db.scalar(
+            select(func.count()).select_from(model)
+        )
+
+        print(f"{model.__tablename__}: {count} records")
+
+        if count == 0:
+            print("WARNING: No records found!")
+        else:
+            print("Records verified successfully.")
+
+
+def verify_primary_keys():
+    print("\n========== PRIMARY KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        pk = inspector.get_pk_constraint(table_name)
+        columns = pk.get("constrained_columns", [])
+
+        print(f"{table_name}: Primary Key = {columns}")
+
+
+def verify_foreign_keys():
+    print("\n========== FOREIGN KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        foreign_keys = inspector.get_foreign_keys(table_name)
+
+        print(f"\nTable: {table_name}")
+
+        if foreign_keys:
+            for fk in foreign_keys:
+                print(
+                    f"{fk['constrained_columns']} -> "
+                    f"{fk['referred_table']}."
+                    f"{fk['referred_columns']}"
+                )
+        else:
+            print("No foreign keys found.")
+
+
+def check_foreign_key_errors():
+    print("\n========== FOREIGN KEY ERROR CHECK ==========")
+
+    if engine.dialect.name != "sqlite":
+        print("SQLite foreign key check is not applicable.")
+        return
+
+    with engine.connect() as connection:
+        errors = connection.exec_driver_sql(
+            "PRAGMA foreign_key_check"
+        ).fetchall()
+
+    if errors:
+        print("Foreign key violations found:")
+        for error in errors:
+            print(error)
+    else:
+        print("No foreign key violations found!")
+
+
+def verify_duplicate_records(db):
+    print("\n========== DUPLICATE RECORD CHECK ==========")
+
+    checks = [
+        (User, [User.email], "User email"),
+        (Location, [Location.name], "Location name"),
+        (MedicalCamp, [MedicalCamp.name], "Camp name"),
+        (Resource, [Resource.name], "Resource name"),
+        (
+            ResourceAllocation,
+            [ResourceAllocation.camp_id,
+             ResourceAllocation.resource_id],
+            "Resource allocation"
+        ),
+        (
+            PatientRegistration,
+            [PatientRegistration.camp_id,
+             PatientRegistration.phone],
+            "Patient registration"
+        ),
+    ]
+
+    for model, columns, label in checks:
+        query = (
+            select(*columns, func.count())
+            .group_by(*columns)
+            .having(func.count() > 1)
+        )
+
+        duplicates = db.execute(query).all()
+
+        if duplicates:
+            print(f"{label}: Duplicate records found!")
+            for record in duplicates:
+                print(record)
+        else:
+            print(f"{label}: No duplicates found.")
+
+
+def verify_database():
+
+    print("\n======================================")
+    print(" MEDICAL CAMP DATABASE VERIFICATION ")
+    print("======================================")
+
+    with SessionLocal() as db:
+
+        verify_table_records(db)
+        verify_duplicate_records(db)
+
+    verify_primary_keys()
+    verify_foreign_keys()
+    check_foreign_key_errors()
+
+    print("\n======================================")
+    print(" DATABASE VERIFICATION COMPLETED ")
+    print("======================================")
+
+
+if __name__ == "__main__":
+    verify_database()from sqlalchemy import inspect, select, func
+
+from databse.connection import SessionLocal, engine
+from databse.models import (
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,
+    PatientRegistration,
+)
+
+
+# All project entities
+TABLE_MODELS = [
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,
+    PatientRegistration,
+]
+
+
+def verify_table_records(db):
+    print("\n========== TABLE RECORD VERIFICATION ==========")
+
+    for model in TABLE_MODELS:
+        count = db.scalar(
+            select(func.count()).select_from(model)
+        )
+
+        print(f"{model.__tablename__}: {count} records")
+
+        if count == 0:
+            print("WARNING: No records found!")
+        else:
+            print("Records verified successfully.")
+
+
+def verify_primary_keys():
+    print("\n========== PRIMARY KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        pk = inspector.get_pk_constraint(table_name)
+        columns = pk.get("constrained_columns", [])
+
+        print(f"{table_name}: Primary Key = {columns}")
+
+
+def verify_foreign_keys():
+    print("\n========== FOREIGN KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        foreign_keys = inspector.get_foreign_keys(table_name)
+
+        print(f"\nTable: {table_name}")
+
+        if foreign_keys:
+            for fk in foreign_keys:
+                print(
+                    f"{fk['constrained_columns']} -> "
+                    f"{fk['referred_table']}."
+                    f"{fk['referred_columns']}"
+                )
+        else:
+            print("No foreign keys found.")
+
+
+def check_foreign_key_errors():
+    print("\n========== FOREIGN KEY ERROR CHECK ==========")
+
+    if engine.dialect.name != "sqlite":
+        print("SQLite foreign key check is not applicable.")
+        return
+
+    with engine.connect() as connection:
+        errors = connection.exec_driver_sql(
+            "PRAGMA foreign_key_check"
+        ).fetchall()
+
+    if errors:
+        print("Foreign key violations found:")
+        for error in errors:
+            print(error)
+    else:
+        print("No foreign key violations found!")
+
+
+def verify_duplicate_records(db):
+    print("\n========== DUPLICATE RECORD CHECK ==========")
+
+    checks = [
+        (User, [User.email], "User email"),
+        (Location, [Location.name], "Location name"),
+        (MedicalCamp, [MedicalCamp.name], "Camp name"),
+        (Resource, [Resource.name], "Resource name"),
+        (
+            ResourceAllocation,
+            [ResourceAllocation.camp_id,
+             ResourceAllocation.resource_id],
+            "Resource allocation"
+        ),
+        (
+            PatientRegistration,
+            [PatientRegistration.camp_id,
+             PatientRegistration.phone],
+            "Patient registration"
+        ),
+    ]
+
+    for model, columns, label in checks:
+        query = (
+            select(*columns, func.count())
+            .group_by(*columns)
+            .having(func.count() > 1)
+        )
+
+        duplicates = db.execute(query).all()
+
+        if duplicates:
+            print(f"{label}: Duplicate records found!")
+            for record in duplicates:
+                print(record)
+        else:
+            print(f"{label}: No duplicates found.")
+
+
+def verify_database():
+
+    print("\n======================================")
+    print(" MEDICAL CAMP DATABASE VERIFICATION ")
+    print("======================================")
+
+    with SessionLocal() as db:
+
+        verify_table_records(db)
+        verify_duplicate_records(db)
+
+    verify_primary_keys()
+    verify_foreign_keys()
+    check_foreign_key_errors()
+
+    print("\n======================================")
+    print(" DATABASE VERIFICATION COMPLETED ")
+    print("======================================")
+
+
+if __name__ == "__main__":
+    verify_database()
+    PatientRegistration,
+)
+
+
+# All project entities
+TABLE_MODELS = [
+    User,
+    Location,
+    MedicalCamp,
+    Resource,
+    ResourceAllocation,
+    PatientRegistration,
+]
+
+
+def verify_table_records(db):
+    print("\n========== TABLE RECORD VERIFICATION ==========")
+
+    for model in TABLE_MODELS:
+        count = db.scalar(
+            select(func.count()).select_from(model)
+        )
+
+        print(f"{model.__tablename__}: {count} records")
+
+        if count == 0:
+            print("WARNING: No records found!")
+        else:
+            print("Records verified successfully.")
+
+
+def verify_primary_keys():
+    print("\n========== PRIMARY KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        pk = inspector.get_pk_constraint(table_name)
+        columns = pk.get("constrained_columns", [])
+
+        print(f"{table_name}: Primary Key = {columns}")
+
+
+def verify_foreign_keys():
+    print("\n========== FOREIGN KEY VERIFICATION ==========")
+
+    inspector = inspect(engine)
+
+    for model in TABLE_MODELS:
+        table_name = model.__tablename__
+
+        foreign_keys = inspector.get_foreign_keys(table_name)
+
+        print(f"\nTable: {table_name}")
+
+        if foreign_keys:
+            for fk in foreign_keys:
+                print(
+                    f"{fk['constrained_columns']} -> "
+                    f"{fk['referred_table']}."
+                    f"{fk['referred_columns']}"
+                )
+        else:
+            print("No foreign keys found.")
+
+
+def check_foreign_key_errors():
+    print("\n========== FOREIGN KEY ERROR CHECK ==========")
+
+    if engine.dialect.name != "sqlite":
+        print("SQLite foreign key check is not applicable.")
+        return
+
+    with engine.connect() as connection:
+        errors = connection.exec_driver_sql(
+            "PRAGMA foreign_key_check"
+        ).fetchall()
+
+    if errors:
+        print("Foreign key violations found:")
+        for error in errors:
+            print(error)
+    else:
+        print("No foreign key violations found!")
+
+
+def verify_duplicate_records(db):
+    print("\n========== DUPLICATE RECORD CHECK ==========")
+
+    checks = [
+        (User, [User.email], "User email"),
+        (Location, [Location.name], "Location name"),
+        (MedicalCamp, [MedicalCamp.name], "Camp name"),
+        (Resource, [Resource.name], "Resource name"),
+        (
+            ResourceAllocation,
+            [ResourceAllocation.camp_id,
+             ResourceAllocation.resource_id],
+            "Resource allocation"
+        ),
+        (
+            PatientRegistration,
+            [PatientRegistration.camp_id,
+             PatientRegistration.phone],
+            "Patient registration"
+        ),
+    ]
+
+    for model, columns, label in checks:
+        query = (
+            select(*columns, func.count())
+            .group_by(*columns)
+            .having(func.count() > 1)
+        )
+
+        duplicates = db.execute(query).all()
+
+        if duplicates:
+            print(f"{label}: Duplicate records found!")
+            for record in duplicates:
+                print(record)
+        else:
+            print(f"{label}: No duplicates found.")
+
+
+def verify_database():
+
+    print("\n======================================")
+    print(" MEDICAL CAMP DATABASE VERIFICATION ")
+    print("======================================")
+
+    with SessionLocal() as db:
+
+        verify_table_records(db)
+        verify_duplicate_records(db)
+
+    verify_primary_keys()
+    verify_foreign_keys()
+    check_foreign_key_errors()
+
+    print("\n======================================")
+    print(" DATABASE VERIFICATION COMPLETED ")
+    print("======================================")
+
+
+if __name__ == "__main__":
+    verify_database()
