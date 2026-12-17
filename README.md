@@ -49,48 +49,48 @@ The system supports administrators, coordinators, doctors and patients with modu
 
 ```text
 Smart_event_planning_MCM/
-â”‚
-â”œâ”€â”€ api/
-â”‚   â””â”€â”€ main.py
-â”‚
-â”œâ”€â”€ crud/
-â”‚   â”œâ”€â”€ camps.py
-â”‚   â”œâ”€â”€ patients.py
-â”‚   â”œâ”€â”€ doctors.py
-â”‚   â”œâ”€â”€ resources.py
-â”‚   â”œâ”€â”€ emergency.py
-â”‚   â”œâ”€â”€ queue.py
-â”‚   â””â”€â”€ care.py
-â”‚
-â”œâ”€â”€ database/
-â”‚   â”œâ”€â”€ models.py
-â”‚   â”œâ”€â”€ connection.py
-â”‚   â”œâ”€â”€ init_db.py
-â”‚   â””â”€â”€ seed_data.py
-â”‚
-â”œâ”€â”€ services/
-â”‚   â”œâ”€â”€ auth_service.py
-â”‚   â”œâ”€â”€ analytics_service.py
-â”‚   â”œâ”€â”€ doctor_service.py
-â”‚   â””â”€â”€ emergency_service.py
-â”‚
-â”œâ”€â”€ utils/
-â”‚   â”œâ”€â”€ api_client.py
-â”‚   â”œâ”€â”€ auth_guard.py
-â”‚   â””â”€â”€ db_session.py
-â”‚
-â”œâ”€â”€ views/
-â”‚   â”œâ”€â”€ admin/
-â”‚   â”œâ”€â”€ doctor/
-â”‚   â””â”€â”€ patient/
-â”‚
-â”œâ”€â”€ modules/
-â”œâ”€â”€ tests/
-â”œâ”€â”€ generated/
-â”œâ”€â”€ app.py
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ .env.example
-â””â”€â”€ README.md
+|
++-- api/
+|   +-- main.py
+|
++-- crud/
+|   +-- camps.py
+|   +-- patients.py
+|   +-- doctors.py
+|   +-- resources.py
+|   +-- emergency.py
+|   +-- queue.py
+|   +-- care.py
+|
++-- database/
+|   +-- models.py
+|   +-- connection.py
+|   +-- init_db.py
+|   +-- seed_data.py
+|
++-- services/
+|   +-- auth_service.py
+|   +-- analytics_service.py
+|   +-- doctor_service.py
+|   +-- emergency_service.py
+|
++-- utils/
+|   +-- api_client.py
+|   +-- auth_guard.py
+|   +-- db_session.py
+|
++-- views/
+|   +-- admin/
+|   +-- doctor/
+|   +-- patient/
+|
++-- modules/
++-- tests/
++-- generated/
++-- app.py
++-- requirements.txt
++-- .env.example
++-- README.md
 ```
 
 ---
@@ -99,20 +99,22 @@ Smart_event_planning_MCM/
 
 ### Step 1: Clone the repository
 
-```powershell
-git clone YOUR_GITHUB_REPOSITORY_URL
+```bash
+git clone YOUR_REPOSITORY_URL
 cd Smart_event_planning_MCM
 ```
 
-Replace `YOUR_GITHUB_REPOSITORY_URL` with your repository URL.
+Replace `YOUR_REPOSITORY_URL` with your repository URL.
 
 ### Step 2: Create a virtual environment
 
-```powershell
+```bash
 python -m venv .venv
 ```
 
 ### Step 3: Activate the virtual environment
+
+For Windows PowerShell:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -120,7 +122,7 @@ python -m venv .venv
 
 ### Step 4: Install dependencies
 
-```powershell
+```bash
 python -m pip install -r requirements.txt
 ```
 
@@ -144,12 +146,12 @@ The database URL can be overridden using `DATABASE_URL`.
 
 For a new database:
 
-```powershell
+```bash
 python -m database.init_db
 python -m database.seed_data
 ```
 
-The initialization command creates missing tables, and the seed command inserts demonstration data.
+The initialization command creates the database tables, and the seed command inserts demonstration data.
 
 **Important:** Do not run `python -m database.reset_db --seed` on an existing database unless you have backed up the data and intentionally want to recreate it. The reset operation can remove existing records.
 
@@ -164,9 +166,9 @@ The application uses two services:
 
 Run them in separate terminals with the virtual environment activated.
 
-### Terminal 1 â€“ Start FastAPI Backend
+### Terminal 1 - Start FastAPI Backend
 
-```powershell
+```bash
 python -m uvicorn api.main:app --reload
 ```
 
@@ -182,9 +184,9 @@ Interactive API documentation:
 http://127.0.0.1:8000/docs
 ```
 
-### Terminal 2 â€“ Start Streamlit Frontend
+### Terminal 2 - Start Streamlit Frontend
 
-```powershell
+```bash
 python -m streamlit run app.py
 ```
 
@@ -198,7 +200,7 @@ Keep both services running while using the integrated application.
 
 ---
 
-## 6. FastAPI REST API â€“ User Management
+## 6. FastAPI REST API - User Management
 
 The project includes a FastAPI backend that provides REST API endpoints for user account management.
 
@@ -231,9 +233,9 @@ The API communicates with the same SQLite database used by the Streamlit applica
              Admin User Management
                       |
                       v
-               api_client.py
+                api_client.py
                       |
-                HTTP Requests
+                 HTTP Requests
                       |
                       v
                FastAPI Backend
@@ -245,7 +247,7 @@ The API communicates with the same SQLite database used by the Streamlit applica
              Authentication Services
                       |
                       v
-              SQLAlchemy ORM
+               SQLAlchemy ORM
                       |
                       v
                 SQLite Database
@@ -348,7 +350,7 @@ services/auth_service.py
 
 The system supports:
 
-- Secure password hashing using PBKDF2-HMAC-SHA256.
+- Password hashing using PBKDF2-HMAC-SHA256.
 - User login and authentication.
 - Password change and reset.
 - Account activation and deactivation.
@@ -480,7 +482,7 @@ Administrators and coordinators can manage resources through their respective in
 
 ---
 
-## 14. Analytics and Administrator Dashboard â€“ B7
+## 14. Analytics and Administrator Dashboard - B7
 
 The B7 release adds a read-only analytics service:
 
@@ -535,13 +537,13 @@ The project uses Pytest for automated testing.
 
 Run the complete test suite:
 
-```powershell
+```bash
 python -m pytest -q
 ```
 
 Check installed dependency compatibility:
 
-```powershell
+```bash
 python -m pip check
 ```
 
@@ -625,6 +627,6 @@ The complete project report is available in:
 
 ## Project Summary
 
-The Smart Event Planning Platform with Resource Coordination System â€“ Medical Camp Management System provides an integrated solution for medical camp operations.
+The Smart Event Planning Platform with Resource Coordination System - Medical Camp Management System provides an integrated solution for medical camp operations.
 
 It combines Streamlit-based user interfaces, FastAPI REST APIs, SQLAlchemy database operations and role-based access control to support patient registration, medical camp coordination, smart queue management, emergency response, resource tracking and analytics.
