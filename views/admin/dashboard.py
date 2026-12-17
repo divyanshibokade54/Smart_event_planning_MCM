@@ -17,9 +17,113 @@ from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Admin Analytics", page_icon="📊", layout="wide")
+st.markdown("""
+<style>
+/* Main dashboard background */
+.stApp {
+    background-color: #f3f8fd;
+}
+
+.block-container {
+    max-width: 100%;
+    padding-top: 2rem;
+    padding-left: 3%;
+    padding-right: 3%;
+    padding-bottom: 2rem;
+}
+
+/* Dashboard heading */
+h1, h2, h3 {
+    color: #16365c;
+}
+
+.dashboard-heading {
+    background: linear-gradient(120deg, #16365c, #1976c9);
+    padding: 24px 30px;
+    border-radius: 16px;
+    margin-bottom: 22px;
+    color: white;
+}
+
+.dashboard-heading h1 {
+    color: white !important;
+    margin: 0;
+    font-size: 30px;
+}
+
+.dashboard-heading p {
+    color: #e4f1ff;
+    margin: 8px 0 0 0;
+}
+
+/* KPI metric cards */
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 18px 15px;
+    box-shadow: 0 3px 12px rgba(30, 90, 150, 0.07);
+}
+
+div[data-testid="stMetricLabel"] {
+    color: #64748b;
+    font-weight: 600;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #1976c9;
+    font-weight: 700;
+}
+
+/* Sections and charts */
+div[data-testid="stPlotlyChart"] {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 10px;
+    box-shadow: 0 3px 12px rgba(30, 90, 150, 0.05);
+}
+
+/* Tables */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #dceafa;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* Buttons */
+div.stDownloadButton > button {
+    background-color: #1976c9;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+div.stDownloadButton > button:hover {
+    background-color: #125b9c;
+    color: white;
+}
+
+/* Filter */
+div[data-testid="stSelectbox"] label {
+    color: #16365c;
+    font-weight: 600;
+}
+</style>
+""", unsafe_allow_html=True)
 require_role("ADMIN")
-st.title("Analytics and Admin Dashboard")
-st.caption("Live operational analytics. Heavy queries are cached for 30 seconds.")
+st.markdown("""
+<div class="dashboard-heading">
+    <h1>📊 Admin Analytics Dashboard</h1>
+    <p>
+        Monitor medical camps, patient registrations,
+        doctors, resources and emergency operations.
+    </p>
+</div>
+""", unsafe_allow_html=True)
+
+st.caption("Live operational analytics · Data refreshes every 30 seconds.")
 
 
 @st.cache_data(ttl=30, show_spinner=False)

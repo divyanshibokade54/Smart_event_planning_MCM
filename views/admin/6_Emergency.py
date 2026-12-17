@@ -16,12 +16,112 @@ from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🚨", layout="wide")
+
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background-color: #f3f8fd;
+    }
+
+    .block-container {
+        max-width: 100%;
+        padding: 2rem 4% 3rem 4%;
+    }
+
+    .emergency-header {
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+        box-shadow: 0 5px 16px rgba(22,54,92,0.12);
+    }
+
+    .emergency-header h1 {
+        color: white;
+        font-size: 30px;
+        margin: 0;
+    }
+
+    .emergency-header p {
+        color: #e4f1ff;
+        font-size: 15px;
+        margin: 8px 0 0 0;
+    }
+
+    h2, h3, h4 {
+        color: #16365c;
+    }
+
+    div[data-testid="stMetric"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(22,54,92,0.05);
+    }
+
+    div[data-testid="stExpander"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+
+    div[data-testid="stForm"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        padding: 20px;
+    }
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
+        color: white;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #dceafa;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 10px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 require_role("ADMIN")
-st.title("🚨 Emergency Coordination")
+st.markdown(
+    """
+    <div class="emergency-header">
+        <h1>🚨 Emergency Coordination Center</h1>
+        <p>
+            Monitor emergency incidents, manage alert severity,
+            coordinate medical responses and track resolution progress.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 db = get_session()
 try:
-    # ── Metrics banner ──────────────────────────────────────────────────
+    # ── Emergency Dashboard Overview ───────────────────────────────────
+    st.markdown("### 📊 Emergency Overview")
     alerts = get_all_alerts(db)
     active_alerts = [a for a in alerts if a.status != EmergencyStatus.RESOLVED]
     metric = get_response_time_metric(db)
@@ -35,6 +135,8 @@ try:
     st.divider()
 
     # ── Manual raise-alert form ──────────────────────────────────────────
+    st.markdown("### 🚑 Emergency Management")
+
     with st.expander("➕ Raise New Emergency Alert", expanded=False):
         from modules.camp_management import get_all_camps
 

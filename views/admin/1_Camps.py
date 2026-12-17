@@ -35,78 +35,172 @@ require_role("ADMIN", "COORDINATOR")
 # PAGE STYLING
 # --------------------------------------------------
 
+
 st.markdown("""
 <style>
 
+/* Main page */
+.stApp {
+    background-color: #f3f8fd;
+}
+
+.block-container {
+    max-width: 100%;
+    padding: 2rem 3% 3rem 3%;
+}
+
+/* Camp page header */
 .camp-hero {
-    padding: 1.5rem;
+    padding: 28px 32px;
     border-radius: 16px;
-    background: linear-gradient(110deg, #102b50, #176b87);
+    background: linear-gradient(120deg, #16365c, #1976c9);
     color: white;
-    margin-bottom: 1.5rem;
+    margin-bottom: 26px;
+    box-shadow: 0 5px 18px rgba(22, 54, 92, 0.12);
 }
 
 .camp-hero h1 {
     color: white !important;
-    margin: 0;
-    font-size: 2rem;
+    margin: 8px 0;
+    font-size: 32px;
+    font-weight: 750;
 }
 
 .camp-hero p {
-    color: #e4f2fa;
-    margin-top: 0.4rem;
+    color: #e4f1ff;
+    margin-top: 8px;
+    font-size: 15px;
 }
 
+/* Section labels */
 .section-kicker {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.11em;
-    color: #4d7b91;
-    margin: 0.5rem 0;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.12em;
+    color: #1976c9;
+    margin: 12px 0;
 }
 
+/* Headings */
+h1, h2, h3, h4 {
+    color: #16365c;
+}
+
+/* Overview metric cards */
 .info-tile {
-    border: 1px solid #dce6ee;
-    border-radius: 13px;
-    padding: 1rem;
-    background: #f5f9fc;
-    min-height: 95px;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 20px;
+    background: white;
+    min-height: 105px;
+    box-shadow: 0 3px 12px rgba(22, 54, 92, 0.06);
+    transition: 0.2s ease;
+}
+
+.info-tile:hover {
+    border-color: #1976c9;
+    box-shadow: 0 5px 16px rgba(25, 118, 201, 0.12);
 }
 
 .info-tile .number {
-    font-size: 1.65rem;
+    font-size: 30px;
     font-weight: 750;
-    color: #153c5a;
+    color: #1976c9;
+    margin-top: 8px;
 }
 
 .info-tile .label {
-    font-size: 0.85rem;
-    color: #617487;
+    font-size: 14px;
+    color: #64748b;
+    font-weight: 600;
 }
 
+/* Location and camp cards */
 .camp-card {
-    border: 1px solid #dce6ee;
-    border-radius: 13px;
-    padding: 1rem 1.1rem;
-    margin: 0.5rem 0;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 10px 0;
     background: white;
+    box-shadow: 0 3px 12px rgba(22, 54, 92, 0.05);
+    transition: 0.2s ease;
+}
+
+.camp-card:hover {
+    border-color: #1976c9;
+    box-shadow: 0 5px 16px rgba(25, 118, 201, 0.10);
 }
 
 .camp-card h4 {
-    margin: 0 0 0.35rem;
-    color: #173d5b;
+    margin: 0 0 10px;
+    color: #16365c;
+    font-size: 18px;
 }
 
 .camp-meta {
-    font-size: 0.88rem;
-    color: #617487;
-    margin-top: 5px;
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 7px;
 }
 
+/* Forms and expanders */
 div[data-testid="stForm"] {
-    border: 1px solid #dce6ee;
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 20px;
+}
+
+div[data-testid="stExpander"] {
+    background: white;
+    border: 1px solid #dceafa;
     border-radius: 12px;
-    padding: 1rem;
+    margin-bottom: 12px;
+}
+
+/* Buttons */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {
+    background-color: #1976c9;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+    padding: 9px 18px;
+}
+
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #125b9c;
+    color: white;
+    border: none;
+}
+
+/* Input fields */
+div[data-testid="stTextInput"] input,
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stNumberInput"] input {
+    border-radius: 8px;
+    border-color: #cbdced;
+}
+
+/* Select boxes and date/time controls */
+div[data-testid="stSelectbox"] > div,
+div[data-testid="stDateInput"] > div,
+div[data-testid="stTimeInput"] > div {
+    border-radius: 8px;
+}
+
+/* Data tables */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #dceafa;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* Dividers */
+hr {
+    border-color: #dceafa;
 }
 
 </style>

@@ -13,13 +13,99 @@ from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background-color: #f3f8fd;
+    }
+
+    .block-container {
+        max-width: 100%;
+        padding: 2rem 4% 3rem 4%;
+    }
+
+    h1, h2, h3 {
+        color: #16365c;
+    }
+
+    .camp-header {
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+    }
+
+    .camp-header h1 {
+        color: white !important;
+        font-size: 30px;
+        margin-bottom: 8px;
+    }
+
+    .camp-header p {
+        color: #e4f1ff !important;
+        font-size: 15px;
+        margin-bottom: 0;
+    }
+
+    div[data-testid="stForm"],
+    div[data-testid="stExpander"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+    }
+
+    div[data-testid="stForm"] {
+        padding: 24px;
+    }
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
+        color: white;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #dceafa;
+        border-radius: 10px;
+    }
+
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stTextArea"] textarea {
+        border-radius: 8px;
+        border-color: #dceafa;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 require_role("PATIENT")
 patient_id = st.session_state.get("patient_id")
 if patient_id is None:
     st.error("No patient profile is linked to this account.")
     st.stop()
-
-st.title("Register for a Camp")
+st.markdown(
+    """
+    <div class="camp-header">
+        <h1>🏥 Available Medical Camps</h1>
+        <p>
+            Explore upcoming medical camps, find suitable healthcare services,
+            and register with your medical information.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 db = get_session()
 try:
     min_severity = get_setting(db, "triage.min_severity")
@@ -28,7 +114,8 @@ try:
     camps = get_all_camps(db)
     available_camps = [camp for camp in camps if camp.status not in {CampStatus.CANCELLED, CampStatus.COMPLETED}]
 
-    st.subheader("Available camps")
+    st.markdown("### 📅 Available Camps")
+    st.caption("Explore camp schedules, locations and availability.")
     st.dataframe(
         pd.DataFrame(
             [
@@ -68,7 +155,7 @@ try:
         )
 
         history = patient.medical_history
-        with st.expander("Saved medical history used for this registration", expanded=True):
+        with st.expander("🩺 Saved Medical History", expanded=True):
             if history:
                 st.write(f"**Chronic conditions:** {history.chronic_conditions or 'None recorded'}")
                 st.write(f"**Allergies:** {history.allergies or 'None recorded'}")
@@ -77,7 +164,8 @@ try:
                 st.write(f"**Blood group:** {history.blood_group or patient.blood_group or 'Not recorded'}")
             else:
                 st.info("No saved history yet. Add it from My Profile and History.")
-
+        st.markdown("### 📝 Patient Registration & Health Assessment")
+        st.caption("Provide your current health details for automatic triage.")
         with st.form("camp_registration_form"):
             patient_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)
             current_symptoms = st.text_area("Current condition and symptoms")

@@ -10,12 +10,114 @@ from modules.queue_management import find_idle_doctors_with_waiting_patients, ge
 from utils.auth_guard import require_role
 from utils.db_session import get_session
 
-st.set_page_config(page_title="Live Queue", page_icon="🔢", layout="wide")
-require_role("ADMIN", "COORDINATOR")
-st.title("Live Queue")
 
-if st.button("Refresh"):
-    st.rerun()
+st.set_page_config(
+    page_title="Live Queue | Medical Camp",
+    page_icon="🔢",
+    layout="wide"
+)
+
+require_role("ADMIN", "COORDINATOR")
+
+# Ocean Blue Theme
+st.markdown("""
+<style>
+.stApp {
+    background-color: #f3f8fd;
+}
+
+.block-container {
+    max-width: 100%;
+    padding: 2rem 3% 3rem 3%;
+}
+
+h1, h2, h3 {
+    color: #16365c;
+}
+
+/* Page Header */
+.queue-header {
+    background: linear-gradient(120deg, #16365c, #1976c9);
+    padding: 30px 34px;
+    border-radius: 16px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 18px rgba(22, 54, 92, 0.12);
+}
+
+.queue-header h1 {
+    color: white !important;
+    font-size: 32px;
+    font-weight: 750;
+    margin-bottom: 8px;
+}
+
+.queue-header p {
+    color: #e4f1ff;
+    font-size: 15px;
+    margin-bottom: 0;
+}
+
+/* Section Cards */
+.queue-section {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 18px;
+    margin: 12px 0;
+    box-shadow: 0 3px 12px rgba(22, 54, 92, 0.04);
+}
+
+/* Tables */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #dceafa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Buttons */
+div.stButton > button {
+    background-color: #1976c9;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+div.stButton > button:hover {
+    background-color: #125b9c;
+    color: white;
+}
+
+/* Select box */
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+    border-radius: 8px;
+}
+
+/* Alerts */
+div[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# Dashboard Header
+st.markdown("""
+<div class="queue-header">
+    <h1>🔢 Live Queue Monitoring</h1>
+    <p>Monitor patient waiting lists, predicted waiting times
+    and doctor workload across medical camps.</p>
+</div>
+""", unsafe_allow_html=True)
+
+refresh_col, info_col = st.columns([1, 5])
+
+with refresh_col:
+    if st.button("🔄 Refresh Queue", use_container_width=True):
+        st.rerun()
+
+with info_col:
+    st.caption("Refresh the dashboard to retrieve the latest queue information.")
 
 db = get_session()
 try:
@@ -37,10 +139,12 @@ try:
         rows.append({"Token": token.token_number, "Patient": token.registration.patient.full_name,
                      "Priority": token.priority.value, "Status": token.status.value,
                      "Predicted wait (minutes)": round(predicted_wait, 1)})
-    st.subheader("Live queue")
+    st.markdown("### 📋 Patient Queue")
+    st.caption("Patient tokens, priority levels, current status and estimated waiting time.")
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-    st.subheader("Doctor workload")
+    st.markdown("### 👨‍⚕️ Doctor Workload")
+    st.caption("Monitor assigned patients and the current workload of active doctors.")
     doctors = {doctor.id: doctor for doctor in get_all_doctors(db, is_active=True, limit=500)}
     doctor_rows = []
     for doctor in doctors.values():

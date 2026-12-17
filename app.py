@@ -2,6 +2,8 @@
 
 import pandas as pd
 import streamlit as st
+import base64
+from pathlib import Path
 
 from database.init_db import initialize_database
 from database.models import UserRole
@@ -146,6 +148,38 @@ st.markdown(
         overflow: hidden;
     }
 
+/* Homepage navigation */
+.home-nav {
+    background: rgba(255, 255, 255, 0.92);
+    padding: 15px 22px;
+    border-radius: 14px;
+    border: 1px solid #dceafa;
+    box-shadow: 0 4px 15px rgba(30, 90, 150, 0.08);
+}
+
+/* Primary buttons */
+div.stButton > button[kind="primary"] {
+    background: linear-gradient(120deg, #1976c9, #12569b);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+div.stButton > button[kind="primary"]:hover {
+    background: #104b83;
+    border: none;
+    color: white;
+}
+
+/* Smooth section spacing */
+section.main > div {
+    padding-top: 1rem;
+}
+
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -189,6 +223,7 @@ def _logout() -> None:
         "role",
         "patient_id",
     ):
+        st.session_state.pop("show_login", None)
         st.session_state.pop(key, None)
 
     st.rerun()
@@ -198,28 +233,374 @@ def _logout() -> None:
 # LOGIN PAGE
 # ==========================================================
 
-def _render_login() -> None:
-    """Display login and patient registration."""
+def _render_public_home() -> None:
+    """Public landing page for the Medical Camp Management System."""
+
+    assets_dir = Path(__file__).parent / "assets"
+
+    bg_path = assets_dir / "medical_bg.png"
+    doctor_path = assets_dir / "doctor_consultation.jpg"
+
+    if not bg_path.exists():
+        st.error(f"Background image not found: {bg_path}")
+        return
+
+    if not doctor_path.exists():
+        st.error(f"Doctor image not found: {doctor_path}")
+        return
+
+    bg_base64 = base64.b64encode(
+        bg_path.read_bytes()
+    ).decode("utf-8")
+
+    st.markdown(f"""
+        <style>
+        .stApp {{
+            background-image:
+                linear-gradient(
+                    rgba(220, 239, 255, 0.87),
+                    rgba(220, 239, 255, 0.87)
+                ),
+                url("data:image/png;base64,{bg_base64}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }}
+
+        .block-container {{
+            padding-top: 1.5rem;
+        }}
+        </style>
+    """, unsafe_allow_html=True)
+    # Top navigation
+    nav_left, nav_right = st.columns([5, 1])
+    st.markdown(
+    '<div class="home-nav"></div>',
+    unsafe_allow_html=True
+)
+
+    with nav_left:
+        st.markdown(
+            """
+            <h2 style="color:#16365c; margin-bottom:0;">
+                🏥 Medical Camp Management
+            </h2>
+            <p style="color:#64748b; margin-top:0;">
+                Smart Healthcare • Better Community Care
+            </p>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        with nav_right:
+         if st.button(
+            "🔐 Login",
+            type="primary",
+            use_container_width=True,
+            key="public_home_login_btn"
+        ):
+            st.session_state["show_login"] = True
+            st.rerun()
+
+    st.divider()
+
+    # Main hero section
+    hero_left, hero_right = st.columns([1.5, 1])
+
+    with hero_left:
+        st.markdown(
+            """
+            <div style="padding:35px 10px 25px 5px;">
+                <p style="color:#1976c9; font-weight:700;
+                          letter-spacing:2px;">
+                    HEALTHCARE FOR EVERY COMMUNITY
+                </p>
+                <h1 style="font-size:42px; color:#16365c;
+                           line-height:1.2;">
+                    Bringing Quality Healthcare Closer to You
+                </h1>
+                <p style="font-size:17px; color:#526477;
+                          line-height:1.8;">
+                    Our Medical Camp Management System helps
+                    organize medical camps, simplify patient
+                    registration, coordinate doctors and medical
+                    resources, and provide better healthcare
+                    services to communities.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        with hero_right:
+         st.image(
+            str(doctor_path),
+            use_container_width=True
+        )
+
+    # About section
+    st.markdown(
+        "<h2 style='text-align:center;color:#16365c;'>"
+        "About Our Medical Camp System</h2>",
+        unsafe_allow_html=True,
+    )
 
     st.markdown(
         """
-        <div class="dashboard-header">
-            <h1>🏥 Medical Camp Management</h1>
-            <p>
-                Smart healthcare coordination and medical camp
-                administration platform.
-            </p>
+        <p style="text-align:center; color:#64748b;
+                  font-size:16px; line-height:1.8;">
+            The platform provides a centralized solution for
+            planning and managing medical camps. It supports
+            patient registration, doctor coordination, resource
+            management, smart queue handling and emergency
+            monitoring.
+        </p>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.write("")
+    st.divider()
+
+    # Healthcare overview
+    st.markdown("## 📊 Healthcare Overview")
+    st.caption(
+        "A quick overview of healthcare activities managed by the platform."
+    )
+
+    db = get_session()
+    try:
+        metrics = get_dashboard_metrics(db)
+    finally:
+        db.close()
+
+    overview = st.columns(4)
+
+    overview_cards = [
+        ("🏥", "Medical Camps", metrics["total_camps"]),
+        ("🧑‍🤝‍🧑", "Registered Patients",
+         metrics["total_patients_registered"]),
+        ("👨‍⚕️", "Active Doctors", metrics["total_doctors"]),
+        ("🚨", "Open Emergency Alerts",
+         metrics["open_emergency_alerts"]),
+    ]
+
+    for column, (icon, label, value) in zip(overview, overview_cards):
+        with column:
+            _metric_card(icon, label, value)
+
+    st.write("")
+    st.divider()
+
+    # Platform features
+    st.markdown(
+        "<h2 style='text-align:center;color:#16365c;'>"
+        "Our Healthcare Services</h2>",
+        unsafe_allow_html=True,
+    )
+
+    feature_columns = st.columns(3)
+
+    features = [
+        ("📝", "Patient Registration",
+         "Simple and organized patient registration."),
+        ("👨‍⚕️", "Doctor Coordination",
+         "Manage doctors and coordinate healthcare services."),
+        ("📦", "Resource Management",
+         "Monitor medical supplies and available resources."),
+        ("🔢", "Smart Queue Management",
+         "Organize patient queues and reduce waiting confusion."),
+        ("🚨", "Emergency Coordination",
+         "Monitor emergency alerts and response activities."),
+        ("📊", "Healthcare Analytics",
+         "View healthcare activity and operational statistics."),
+    ]
+
+    for index, (icon, title, description) in enumerate(features):
+        with feature_columns[index % 3]:
+            st.markdown(
+                f"""
+                <div style="
+                    background:white;
+                    border:1px solid #e2eaf3;
+                    border-radius:14px;
+                    padding:20px;
+                    margin-bottom:15px;
+                    min-height:145px;">
+                    <div style="font-size:28px;">{icon}</div>
+                    <h4 style="color:#16365c;">{title}</h4>
+                    <p style="color:#64748b;font-size:14px;">
+                        {description}
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.markdown(
+        """
+        <div style="text-align:center; padding:25px;
+                    color:#64748b;">
+            <b>Medical Camp Management System</b><br>
+            Smarter coordination. Better healthcare. Healthier communities.
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    left, center, right = st.columns([1, 2, 1])
+def _render_login() -> None:
+    """Display login and patient registration."""
 
-    with center:
+    # Load homepage images
+    assets_dir = Path(__file__).parent / "assets"
 
+    bg_path = assets_dir / "medical_bg.png"
+    doctor_path = assets_dir / "doctor_consultation.jpg"
+
+
+    if not bg_path.exists():
+        st.error(f"Background image not found: {bg_path}")
+        return
+
+    if not doctor_path.exists():
+        st.error(f"Doctor image not found: {doctor_path}")
+        return
+    bg_base64 = base64.b64encode(
+        bg_path.read_bytes()
+    ).decode("utf-8")
+    
+
+    # Convert background image to Base64
+
+    # Apply background image with a light blue overlay
+    st.markdown(f"""
+    <style>
+    .stApp {{
+        background-image:
+            linear-gradient(
+                rgba(220, 239, 255, 0.87),
+                rgba(220, 239, 255, 0.87)
+            ),
+            url("data:image/png;base64,{bg_base64}");
+
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+    }}
+
+        .block-container {{
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+        max-width: 1100px;
+    }}
+
+    .dashboard-header {{
+        text-align: center;
+        background: rgba(255, 255, 255, 0.92);
+        padding: 22px;
+        border-radius: 16px;
+        border: 1px solid #dceafa;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(30, 90, 150, 0.08);
+    }}
+
+    .dashboard-header h1 {{
+        color: #16365c;
+        font-size: 30px;
+        margin-bottom: 8px;
+    }}
+
+    .dashboard-header p {{
+        color: #64748b;
+        font-size: 15px;
+        margin-bottom: 0;
+    }}
+
+    div[data-testid="stTabs"] button {{
+        color: #16365c;
+        font-weight: 600;
+    }}
+
+    div[data-testid="stForm"] {{
+        background: rgba(255, 255, 255, 0.96);
+        padding: 25px;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+        box-shadow: 0 4px 15px rgba(30, 90, 150, 0.07);
+    }}
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {{
+        background-color: #1976c9;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 10px 18px;
+    }}
+
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {{
+        background-color: #125b9c;
+        color: white;
+        border: none;
+    }}
+    </style>
+    """, unsafe_allow_html=True)
+
+    # Convert doctor image to Base64
+    doctor_base64 = base64.b64encode(
+        doctor_path.read_bytes()
+    ).decode("utf-8")
+
+    if st.button("← Back to Home"):
+        st.session_state["show_login"] = False
+        st.rerun()
+
+   
+    # Sign-in page layout
+    visual_col, form_col = st.columns(
+        [1, 1.15],
+        gap="large"
+    )
+
+    with visual_col:
+        st.markdown(
+            """
+            <div style="
+                background: linear-gradient(145deg, #16365c, #1976c9);
+                padding: 30px;
+                border-radius: 18px;
+                color: white;
+                min-height: 180px;
+            ">
+                <h2 style="color:white;">
+                    🏥 Medical Camp Management
+                </h2>
+                <h3 style="color:white;">
+                    Your Health, Our Priority
+                </h3>
+                <p style="color:#e4f1ff; line-height:1.7;">
+                    Smart healthcare coordination for better
+                    medical camp management and community care.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        st.image(
+            str(doctor_path),
+            use_container_width=True
+        )
+
+    with form_col:
         st.subheader("Welcome Back")
-        st.caption("Sign in to access your healthcare workspace.")
+        st.caption(
+            "Sign in to access your healthcare workspace."
+        )
+
 
         login_tab, register_tab = st.tabs(
             ["🔐 Login", "📝 Patient Registration"]
@@ -744,23 +1125,26 @@ def _pages_for_role(role: str):
         }
 
     if role == UserRole.DOCTOR.value:
-
         return {
-            "Doctor Workspace": [
-                dashboard,
-                st.Page(
-                    "views/doctor/1_Queue.py",
-                    title="My Queue",
-                    icon="🔢",
-                ),
-                st.Page(
-                    "views/doctor/2_Consultations.py",
-                    title="Consultations",
-                    icon="🩺",
-                ),
-            ]
-        }
-
+        "Doctor Workspace": [
+            dashboard,
+            st.Page(
+                "views/doctor/1_Queue.py",
+                title="My Queue",
+                icon="🔢",
+            ),
+            st.Page(
+                "views/doctor/2_Consultations.py",
+                title="Consultations",
+                icon="🩺",
+            ),
+            st.Page(
+                "views/doctor/3_Emergency.py",
+                title="Emergency Alerts",
+                icon="🚨",
+            ),
+        ]
+    }
     return {
         "Patient Workspace": [
             dashboard,
@@ -794,10 +1178,12 @@ def _pages_for_role(role: str):
 
 if not st.session_state.get("logged_in", False):
 
-    _render_login()
+    if st.session_state.get("show_login", False):
+        _render_login()
+    else:
+        _render_public_home()
 
     st.stop()
-
 
 # SIDEBAR
 

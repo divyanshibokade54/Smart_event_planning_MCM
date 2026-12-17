@@ -43,87 +43,101 @@ require_role("ADMIN")
 # CUSTOM CSS
 # ---------------------------------------------------------
 
+
 st.markdown(
     """
     <style>
-
+    /* Main background */
     .stApp {
-        background-color: #f4f8fc;
+        background-color: #f3f8fd;
     }
 
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
+        max-width: 100%;
+        padding: 2rem 3% 3rem 3%;
     }
 
-    h1, h2, h3 {
-        color: #12345a;
-    }
-
+    /* Page header */
     .page-header {
-        background: linear-gradient(120deg, #123b67, #1976b9);
-        padding: 28px;
-        border-radius: 15px;
-        color: white;
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
         margin-bottom: 25px;
+        box-shadow: 0 4px 15px rgba(30, 90, 150, 0.12);
     }
 
     .page-header h1 {
         color: white;
         font-size: 32px;
-        margin-bottom: 5px;
+        margin-bottom: 8px;
     }
 
     .page-header p {
-        color: #e3f2fd;
+        color: #e4f1ff;
         margin-bottom: 0;
         font-size: 15px;
     }
 
+    h1, h2, h3, h4 {
+        color: #16365c;
+    }
+
+    /* Dashboard metric cards */
     .metric-card {
-        background-color: white;
-        border: 1px solid #e0eaf4;
-        border-radius: 13px;
-        padding: 20px;
-        box-shadow: 0 3px 10px rgba(20, 60, 100, 0.05);
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 4px 14px rgba(30, 90, 150, 0.07);
         min-height: 125px;
     }
 
     .metric-title {
-        color: #61758a;
+        color: #64748b;
         font-size: 14px;
-        font-weight: 500;
+        font-weight: 600;
     }
 
     .metric-value {
-        color: #123b67;
+        color: #1976c9;
         font-size: 30px;
-        font-weight: 700;
+        font-weight: 750;
         margin-top: 8px;
     }
 
-    .metric-icon {
-        font-size: 22px;
-    }
-
+    /* Content sections */
     .section-card {
-        background-color: white;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px solid #e0eaf4;
-        margin-bottom: 15px;
+        background: white;
+        padding: 22px;
+        border-radius: 14px;
+        border: 1px solid #dceafa;
+        margin-bottom: 18px;
+        box-shadow: 0 3px 12px rgba(30, 90, 150, 0.05);
     }
 
+    /* Forms */
     div[data-testid="stForm"] {
-        background-color: white;
-        padding: 20px;
-        border: 1px solid #e0eaf4;
-        border-radius: 12px;
+        background: white;
+        padding: 24px;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(30, 90, 150, 0.05);
     }
 
+    /* Tabs */
+    div[data-testid="stTabs"] button {
+        color: #16365c;
+        font-weight: 600;
+    }
+
+    div[data-testid="stTabs"] button[aria-selected="true"] {
+        color: #1976c9;
+    }
+
+    /* Buttons */
     div.stButton > button,
-    div.stFormSubmitButton > button {
-        background-color: #1769aa;
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
         color: white;
         border-radius: 8px;
         border: none;
@@ -131,20 +145,28 @@ st.markdown(
     }
 
     div.stButton > button:hover,
-    div.stFormSubmitButton > button:hover {
-        background-color: #0e4f87;
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
         color: white;
     }
 
-    div[data-testid="stTabs"] button {
-        font-weight: 600;
+    /* Tables */
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #dceafa;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    /* Input fields */
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stNumberInput"] input {
+        border-radius: 8px;
     }
 
     </style>
     """,
     unsafe_allow_html=True,
 )
-
 
 # ---------------------------------------------------------
 # PAGE HEADER

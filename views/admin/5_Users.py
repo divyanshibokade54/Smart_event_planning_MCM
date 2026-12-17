@@ -35,82 +35,150 @@ require_role("ADMIN")
 # CUSTOM CSS
 # --------------------------------------------------
 
+
+st.markdown("""
+<style>
+.stApp {
+    background-color: #f3f8fd;
+}
+
+.block-container {
+    max-width: 100%;
+    padding: 2rem 3% 3rem 3%;
+}
+
+h1, h2, h3, h4 {
+    color: #16365c;
+}
+
+/* Page Header */
+.page-header {
+    background: linear-gradient(120deg, #16365c, #1976c9);
+    padding: 30px 34px;
+    border-radius: 16px;
+    margin-bottom: 28px;
+    box-shadow: 0 5px 18px rgba(22, 54, 92, 0.12);
+}
+
+.page-header h1 {
+    color: white !important;
+    font-size: 32px;
+    font-weight: 750;
+    margin-bottom: 8px;
+}
+
+.page-header p {
+    color: #e4f1ff;
+    font-size: 15px;
+    margin-bottom: 0;
+}
+
+/* Subtitle */
+.page-subtitle {
+    color: #64748b;
+    font-size: 15px;
+    margin-top: -10px;
+    margin-bottom: 25px;
+}
+
+/* Metric Cards */
+.metric-card {
+    background: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #dceafa;
+    box-shadow: 0 3px 12px rgba(22, 54, 92, 0.05);
+    min-height: 110px;
+}
+
+.metric-label {
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.metric-value {
+    color: #1976c9;
+    font-size: 30px;
+    font-weight: 750;
+    margin-top: 8px;
+}
+
+/* Forms */
+div[data-testid="stForm"] {
+    background-color: white;
+    padding: 22px;
+    border-radius: 14px;
+    border: 1px solid #dceafa;
+}
+
+/* Tabs */
+div[data-testid="stTabs"] button {
+    color: #16365c;
+    font-weight: 600;
+}
+
+div[data-testid="stTabs"] button[aria-selected="true"] {
+    color: #1976c9;
+}
+
+/* Buttons */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {
+    background-color: #1976c9;
+    color: white;
+    border-radius: 9px;
+    border: none;
+    font-weight: 600;
+    padding: 8px 16px;
+}
+
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #125b9c;
+    color: white;
+}
+
+/* Tables */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #dceafa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Inputs */
+div[data-testid="stTextInput"] input,
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+    border-radius: 8px;
+}
+
+/* Expanders */
+div[data-testid="stExpander"] {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 12px;
+}
+
+/* Alerts */
+div[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 st.markdown(
     """
-    <style>
-    .main {
-        background-color: #f5f8fc;
-    }
-
-    .block-container {
-        padding-top: 1.5rem;
-        padding-bottom: 2rem;
-    }
-
-    h1, h2, h3 {
-        color: #15345b;
-    }
-
-    .page-subtitle {
-        color: #718096;
-        font-size: 15px;
-        margin-top: -12px;
-        margin-bottom: 25px;
-    }
-
-    .metric-card {
-        background: white;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px solid #e5edf5;
-        box-shadow: 0 2px 8px rgba(30, 60, 90, 0.04);
-    }
-
-    .metric-label {
-        color: #718096;
-        font-size: 14px;
-    }
-
-    .metric-value {
-        color: #15345b;
-        font-size: 28px;
-        font-weight: 700;
-        margin-top: 5px;
-    }
-
-    div.stButton > button {
-        border-radius: 8px;
-        font-weight: 600;
-    }
-
-    div[data-testid="stForm"] {
-        background-color: white;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px solid #e5edf5;
-    }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
-
-# --------------------------------------------------
-# PAGE HEADER
-# --------------------------------------------------
-
-st.markdown(
-    """
-    <h1>👥 User Management</h1>
-    <div class="page-subtitle">
-        Create staff accounts, manage access permissions,
-        and maintain account security.
+    <div class="page-header">
+        <h1>👥 User Management</h1>
+        <p>
+            Create staff accounts, manage access permissions,
+            monitor account activity and maintain account security.
+        </p>
     </div>
     """,
     unsafe_allow_html=True,
 )
-
-
 # --------------------------------------------------
 # DATABASE SESSION
 # --------------------------------------------------

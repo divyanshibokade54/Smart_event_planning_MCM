@@ -39,28 +39,28 @@ st.set_page_config(
 # CUSTOM CSS
 # ---------------------------------------------------------
 
+
 st.markdown(
     """
     <style>
-
-    .main {
-        background-color: #f5f8fc;
+    .stApp {
+        background-color: #f3f8fd;
     }
 
     .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
+        max-width: 100%;
+        padding: 2rem 4% 3rem 4%;
     }
 
     .page-title {
-        font-size: 32px;
+        font-size: 30px;
         font-weight: 750;
-        color: #12345a;
+        color: #16365c;
         margin-bottom: 5px;
     }
 
     .page-subtitle {
-        color: #718096;
+        color: #64748b;
         font-size: 15px;
         margin-bottom: 25px;
     }
@@ -69,25 +69,25 @@ st.markdown(
         background: white;
         padding: 22px;
         border-radius: 14px;
-        border: 1px solid #e3eaf3;
-        box-shadow: 0 3px 12px rgba(20, 50, 90, 0.04);
+        border: 1px solid #dceafa;
+        box-shadow: 0 3px 12px rgba(20, 50, 90, 0.05);
     }
 
     .metric-label {
-        color: #718096;
+        color: #64748b;
         font-size: 14px;
         font-weight: 500;
     }
 
     .metric-value {
-        color: #12345a;
+        color: #16365c;
         font-size: 29px;
         font-weight: 750;
         margin-top: 5px;
     }
 
     .section-heading {
-        color: #12345a;
+        color: #16365c;
         font-size: 21px;
         font-weight: 700;
         margin-top: 15px;
@@ -96,7 +96,7 @@ st.markdown(
 
     .info-box {
         background: #eaf3ff;
-        border-left: 4px solid #2878d0;
+        border-left: 4px solid #1976c9;
         padding: 14px;
         border-radius: 7px;
         color: #24466d;
@@ -107,18 +107,55 @@ st.markdown(
         background: white;
         padding: 22px;
         border-radius: 12px;
-        border: 1px solid #e3eaf3;
+        border: 1px solid #dceafa;
     }
 
-    div.stButton > button {
+    div[data-testid="stTabs"] button {
+        font-weight: 600;
+    }
+
+    div[data-testid="stMetric"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        padding: 14px;
+    }
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
+        color: white;
+        border: none;
         border-radius: 8px;
         font-weight: 600;
     }
 
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
+        color: white;
+    }
+
+    div[data-testid="stDataFrame"] {
+        border: 1px solid #dceafa;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    div[data-testid="stExpander"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 10px;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 10px;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
 
 
 # ---------------------------------------------------------
@@ -152,20 +189,29 @@ def enum_label(value):
 # PAGE HEADER
 # ---------------------------------------------------------
 
-st.markdown(
-    '<div class="page-title">Patient Registration</div>',
-    unsafe_allow_html=True,
-)
 
 st.markdown(
-    '<div class="page-subtitle">'
-    'Manage patient information and medical camp registrations.'
-    '</div>',
+    """
+    <div style="
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
+        margin-bottom: 22px;
+        box-shadow: 0 5px 16px rgba(22,54,92,0.12);
+    ">
+        <h1 style="color:white; margin:0; font-size:30px;">
+            👥 Patient Registration
+        </h1>
+        <p style="color:#e4f1ff; margin:8px 0 0 0; font-size:15px;">
+            Register patients, manage medical camp registrations,
+            and maintain patient records.
+        </p>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
 st.divider()
-
 
 # ---------------------------------------------------------
 # DATABASE SESSION
@@ -252,10 +298,7 @@ try:
 
     with tab1:
 
-        st.markdown(
-            '<div class="section-heading">Patient Management</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown("### 👤 Patient Management")
 
         st.write(
             "Create new patient records, search existing patients "
@@ -599,10 +642,7 @@ try:
 
     with tab2:
 
-        st.markdown(
-            '<div class="section-heading">New Camp Registration</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown("### 📝 New Camp Registration")
 
         st.write(
             "Register an existing patient for a medical camp."
@@ -747,10 +787,7 @@ try:
 
     with tab3:
 
-        st.markdown(
-            '<div class="section-heading">Registration Records</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown("### 📊 Registration Records")
 
         st.write(
             "View, filter and manage patient registrations."

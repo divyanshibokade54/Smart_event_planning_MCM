@@ -39,91 +39,126 @@ require_role("ADMIN", "COORDINATOR")
 # CUSTOM CSS
 # ---------------------------------------------------------
 
-st.markdown(
-    """
-    <style>
 
-    .stApp {
-        background-color: #f4f8fc;
-    }
+st.markdown("""
+<style>
+.stApp {
+    background-color: #f3f8fd;
+}
 
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-    }
+.block-container {
+    max-width: 100%;
+    padding: 2rem 3% 3rem 3%;
+}
 
-    h1, h2, h3 {
-        color: #12345a;
-    }
+h1, h2, h3, h4 {
+    color: #16365c;
+}
 
-    .page-header {
-        background: linear-gradient(120deg, #123b67, #1976b9);
-        padding: 28px;
-        border-radius: 15px;
-        color: white;
-        margin-bottom: 25px;
-    }
+/* Header */
+.page-header {
+    background: linear-gradient(120deg, #16365c, #1976c9);
+    padding: 30px 34px;
+    border-radius: 16px;
+    color: white;
+    margin-bottom: 28px;
+    box-shadow: 0 5px 18px rgba(22, 54, 92, 0.12);
+}
 
-    .page-header h1 {
-        color: white;
-        font-size: 32px;
-        margin-bottom: 5px;
-    }
+.page-header h1 {
+    color: white !important;
+    font-size: 32px;
+    font-weight: 750;
+    margin-bottom: 8px;
+}
 
-    .page-header p {
-        color: #e3f2fd;
-        margin-bottom: 0;
-        font-size: 15px;
-    }
+.page-header p {
+    color: #e4f1ff;
+    margin-bottom: 0;
+    font-size: 15px;
+}
 
-    .metric-card {
-        background-color: white;
-        border: 1px solid #e0eaf4;
-        border-radius: 13px;
-        padding: 20px;
-        min-height: 125px;
-        box-shadow: 0 3px 10px rgba(20, 60, 100, 0.05);
-    }
+/* Metric cards */
+.metric-card {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+    padding: 22px;
+    min-height: 125px;
+    box-shadow: 0 3px 12px rgba(22, 54, 92, 0.05);
+}
 
-    .metric-title {
-        color: #61758a;
-        font-size: 14px;
-        font-weight: 500;
-    }
+.metric-title {
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 600;
+}
 
-    .metric-value {
-        color: #123b67;
-        font-size: 30px;
-        font-weight: 700;
-        margin-top: 8px;
-    }
+.metric-value {
+    color: #1976c9;
+    font-size: 30px;
+    font-weight: 750;
+    margin-top: 10px;
+}
 
-    div[data-testid="stForm"] {
-        background-color: white;
-        padding: 20px;
-        border: 1px solid #e0eaf4;
-        border-radius: 12px;
-    }
+/* Forms */
+div[data-testid="stForm"] {
+    background: white;
+    padding: 22px;
+    border: 1px solid #dceafa;
+    border-radius: 14px;
+}
 
-    div.stButton > button,
-    div.stFormSubmitButton > button {
-        background-color: #1769aa;
-        color: white;
-        border-radius: 8px;
-        border: none;
-        font-weight: 600;
-    }
+/* Tabs */
+div[data-testid="stTabs"] button {
+    color: #16365c;
+    font-weight: 600;
+}
 
-    div.stButton > button:hover,
-    div.stFormSubmitButton > button:hover {
-        background-color: #0e4f87;
-        color: white;
-    }
+div[data-testid="stTabs"] button[aria-selected="true"] {
+    color: #1976c9;
+}
 
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+/* Buttons */
+div.stButton > button,
+div[data-testid="stFormSubmitButton"] > button {
+    background-color: #1976c9;
+    color: white;
+    border-radius: 9px;
+    border: none;
+    font-weight: 600;
+}
+
+div.stButton > button:hover,
+div[data-testid="stFormSubmitButton"] > button:hover {
+    background-color: #125b9c;
+    color: white;
+}
+
+/* Tables */
+div[data-testid="stDataFrame"] {
+    border: 1px solid #dceafa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Inputs */
+div[data-testid="stTextInput"] input,
+div[data-testid="stNumberInput"] input,
+div[data-testid="stTextArea"] textarea {
+    border-radius: 8px;
+}
+
+/* Expanders */
+div[data-testid="stExpander"] {
+    background: white;
+    border: 1px solid #dceafa;
+    border-radius: 12px;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
 
 
 # ---------------------------------------------------------

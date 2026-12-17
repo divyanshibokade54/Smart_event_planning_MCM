@@ -12,6 +12,75 @@ from utils.db_session import get_session
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background-color: #f3f8fd;
+    }
+
+    .block-container {
+        max-width: 100%;
+        padding: 2rem 4% 3rem 4%;
+    }
+
+    h1, h2, h3 {
+        color: #16365c;
+    }
+
+    .profile-header {
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+    }
+
+    .profile-header h1 {
+        color: white !important;
+        font-size: 30px;
+        margin-bottom: 8px;
+    }
+
+    .profile-header p {
+        color: #e4f1ff !important;
+        font-size: 15px;
+        margin-bottom: 0;
+    }
+
+    div[data-testid="stForm"] {
+        background: white;
+        padding: 24px;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(22, 54, 92, 0.05);
+    }
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 8px 20px;
+    }
+
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
+        color: white;
+    }
+
+    div[data-testid="stTextInput"] input,
+    div[data-testid="stNumberInput"] input,
+    div[data-testid="stTextArea"] textarea {
+        border-radius: 8px;
+        border-color: #dceafa;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 require_role("PATIENT")
 patient_id = st.session_state.get("patient_id")
 if patient_id is None:
@@ -27,11 +96,20 @@ try:
         st.stop()
 
     history = patient.medical_history
-    st.title("My Profile and History")
-    st.caption("Your saved medical history is reused when you register for future camps.")
-
+    st.markdown(
+    """
+    <div class="profile-header">
+        <h1>👤 My Profile & Medical History</h1>
+        <p>
+            Manage your personal information and medical details.
+            Your saved medical history can be reused for future camp registrations.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
     with st.form("profile_form"):
-        st.subheader("Basic profile")
+        st.markdown("### 👤 Personal Information")
         full_name = st.text_input("Full name", value=patient.full_name)
         phone = st.text_input("Phone", value=patient.phone)
         age = st.number_input("Age", min_value=0, max_value=120, value=patient.age or 0)
@@ -54,7 +132,7 @@ try:
             st.error(str(exc))
 
     with st.form("medical_history_form"):
-        st.subheader("Medical history")
+        st.markdown("### 🩺 Medical Information")
         chronic_conditions = st.text_area("Chronic conditions", value=history.chronic_conditions if history else "")
         allergies = st.text_area("Allergies", value=history.allergies if history else "")
         current_medications = st.text_area("Current medications", value=history.current_medications if history else "")

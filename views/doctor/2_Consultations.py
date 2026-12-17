@@ -12,8 +12,112 @@ from services.consultation_service import (
 
 
 st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background-color: #f3f8fd;
+    }
+
+    .block-container {
+        max-width: 100%;
+        padding: 2rem 4% 3rem 4%;
+    }
+
+    .consultation-header {
+        background: linear-gradient(120deg, #16365c, #1976c9);
+        padding: 28px 32px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+        box-shadow: 0 5px 16px rgba(22, 54, 92, 0.12);
+    }
+
+    .consultation-header h1 {
+        color: white;
+        font-size: 30px;
+        margin: 0;
+    }
+
+    .consultation-header p {
+        color: #e4f1ff;
+        font-size: 15px;
+        margin: 8px 0 0 0;
+    }
+
+    h2, h3, h4 {
+        color: #16365c;
+    }
+
+    div[data-testid="stMetric"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(22, 54, 92, 0.05);
+    }
+
+    div[data-testid="stExpander"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+
+    div[data-testid="stForm"] {
+        background: white;
+        border: 1px solid #dceafa;
+        border-radius: 14px;
+        padding: 22px;
+    }
+
+    div[data-testid="stTextArea"] textarea {
+        border-radius: 8px;
+        border: 1px solid #dceafa;
+    }
+
+    div.stButton > button,
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1976c9;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        padding: 8px 16px;
+    }
+
+    div.stButton > button:hover,
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #125b9c;
+        color: white;
+    }
+
+    div[data-testid="stSelectbox"] {
+        background: white;
+        border-radius: 8px;
+    }
+
+    div[data-testid="stAlert"] {
+        border-radius: 10px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 require_role("DOCTOR")
-st.title("Consultations")
+st.markdown(
+    """
+    <div class="consultation-header">
+        <h1>🩺 Patient Consultation</h1>
+        <p>
+            Review patient health information, record diagnosis,
+            prescribe treatment and manage patient care.
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 db = get_session()
 try:
@@ -41,20 +145,26 @@ try:
     patient = registration.patient
     intake = registration.intake
     history = patient.medical_history
-    st.subheader(f"Current patient — Token {token.token_number}")
+    st.markdown("### 👤 Current Patient Details")
+    st.caption(f"Active consultation | Token Number: {token.token_number}")
     cols = st.columns(4)
     cols[0].metric("Name", patient.full_name)
     cols[1].metric("Age", patient.age if patient.age is not None else "—")
     cols[2].metric("Patient type", registration.patient_type.value)
     cols[3].metric("Severity", intake.severity if intake else "—")
     st.write(f"**Current symptoms:** {registration.symptoms or (intake.current_symptoms if intake else '—')}")
-    with st.expander("Registration intake", expanded=True):
+    st.markdown("### 📋 Patient Health Assessment")
+    with st.expander("Registration Intake Details", expanded=True):
         st.write({"Symptoms": intake.current_symptoms if intake else None, "Duration": intake.symptom_duration_days if intake else None,
                   "Severity": intake.severity if intake else None, "Temperature": intake.temperature if intake else None,
                   "Blood pressure": intake.blood_pressure if intake else None})
-    with st.expander("Saved medical history", expanded=True):
+    st.markdown("### 🩺 Medical History")
+    with st.expander("Previous Medical Information", expanded=True):
         st.write({"Allergies": history.allergies if history else None, "Chronic conditions": history.chronic_conditions if history else None,
                   "Medications": history.current_medications if history else None})
+    st.markdown("### 📝 Diagnosis & Treatment")
+    st.caption("Enter the consultation findings and prescribed treatment.")
+
     with st.form("consultation_form"):
         diagnosis = st.text_area("Diagnosis")
         prescription = st.text_area("Prescription")
@@ -66,6 +176,7 @@ try:
             st.success("Consultation saved.")
         except ValueError as exc:
             st.error(str(exc))
+    st.markdown("### ⚕️ Patient Care Actions")
     action_cols = st.columns(3)
     with action_cols[0]:
         if st.button("Complete consultation"):
