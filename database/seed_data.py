@@ -1,8 +1,10 @@
 """Create repeatable sample data for local development and demonstrations."""
 
 from datetime import date, datetime, time, timedelta
+import os
 
 from sqlalchemy import select
+from dotenv import load_dotenv
 
 from database.connection import SessionLocal
 from database.init_db import initialize_database
@@ -131,17 +133,29 @@ def _create_intake_if_missing(db, registration: PatientRegistration, index: int)
 def seed() -> None:
     """Insert the complete demonstration dataset without duplicates."""
     initialize_database()
+    load_dotenv()
 
     with SessionLocal() as db:
         ensure_default_settings(db)
         today = date.today()
 
-        user_specs = [
-            ("Admin User", "admin@medicalcamp.local", UserRole.ADMIN, "+919800000001", "admin123"),
-            ("Dr. Ananya Rao", "doctor@medicalcamp.local", UserRole.DOCTOR, "+919800000002", "doctor123"),
-            ("Camp Coordinator", "coordinator@medicalcamp.local", UserRole.COORDINATOR, "+919800000003", "coord123"),
-            ("Demo Patient", "patient@medicalcamp.local", UserRole.PATIENT, "+919800000004", "patient123"),
+        demo_specs = [
+            ("Admin User", os.getenv("DEMO_ADMIN_EMAIL", "admin@medicalcamp.local"), UserRole.ADMIN, "+919800000001", os.getenv("DEMO_ADMIN_PASSWORD"), "DEMO_ADMIN_PASSWORD"),
+            ("Dr. Ananya Rao", os.getenv("DEMO_DOCTOR_EMAIL", "doctor@medicalcamp.local"), UserRole.DOCTOR, "+919800000002", os.getenv("DEMO_DOCTOR_PASSWORD"), "DEMO_DOCTOR_PASSWORD"),
+            ("Camp Coordinator", os.getenv("DEMO_COORDINATOR_EMAIL", "coordinator@medicalcamp.local"), UserRole.COORDINATOR, "+919800000003", os.getenv("DEMO_COORDINATOR_PASSWORD"), "DEMO_COORDINATOR_PASSWORD"),
+            ("Demo Patient", os.getenv("DEMO_PATIENT_EMAIL", "patient@medicalcamp.local"), UserRole.PATIENT, "+919800000004", os.getenv("DEMO_PATIENT_PASSWORD"), "DEMO_PATIENT_PASSWORD"),
         ]
+        missing_passwords = [
+            env_name for _, _, _, _, password, env_name in demo_specs
+            if not password or len(password) < 8
+        ]
+        if missing_passwords:
+            raise RuntimeError(
+                "Set unique demo passwords of at least 8 characters in .env before seeding: "
+                + ", ".join(missing_passwords)
+            )
+
+        user_specs = [spec[:5] for spec in demo_specs]
         users = {}
         for full_name, email, role, phone, password in user_specs:
             users[role] = _get_or_create(
@@ -157,6 +171,7 @@ def seed() -> None:
                     "is_active": True,
                 },
             )
+            users[role].password_hash = hash_password(password)
 
         location_specs = [
             ("Community Health Center", "12 Main Road", "Bengaluru"),

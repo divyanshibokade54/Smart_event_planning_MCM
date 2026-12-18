@@ -28,7 +28,7 @@ from services.settings_service import get_setting
 
 st.set_page_config(
     page_title="Resource Management | Medical Camp",
-    page_icon="🏥",
+    page_icon="MC",
     layout="wide",
 )
 
@@ -168,7 +168,7 @@ div[data-testid="stExpander"] {
 st.markdown(
     """
     <div class="page-header">
-        <h1>📦 Resource Management</h1>
+        <h1> Resource Management</h1>
         <p>Monitor medical inventory, manage stock levels
         and coordinate resource allocation across medical camps.</p>
     </div>
@@ -228,10 +228,10 @@ try:
     col1, col2, col3, col4 = st.columns(4)
 
     metrics = [
-        (col1, "📦", "Resource Types", total_resources),
-        (col2, "🔢", "Available Quantity", total_quantity),
-        (col3, "⚠️", "Low Stock Items", len(low_stock_resources)),
-        (col4, "🏥", "Camp Allocations", total_allocations),
+        (col1, "", "Resource Types", total_resources),
+        (col2, "", "Available Quantity", total_quantity),
+        (col3, "", "Low Stock Items", len(low_stock_resources)),
+        (col4, "", "Camp Allocations", total_allocations),
     ]
 
     for column, icon, title, value in metrics:
@@ -268,7 +268,7 @@ try:
     if low_stock_resources:
 
         st.warning(
-            f"⚠️ Low Stock Alert: "
+            f" Low Stock Alert: "
             f"{len(low_stock_resources)} resource type(s) "
             "are below their reorder level."
         )
@@ -302,10 +302,10 @@ try:
 
     tab1, tab2, tab3, tab4 = st.tabs(
         [
-            "📊 Overview",
-            "📦 Inventory",
-            "➕ Add Resource",
-            "🏥 Camp Allocations",
+            " Overview",
+            " Inventory",
+            " Add Resource",
+            " Camp Allocations",
         ]
     )
 
@@ -402,9 +402,9 @@ try:
                         ),
                         "Reorder Level": resource.reorder_level,
                         "Status": (
-                            "⚠️ Low Stock"
+                            " Low Stock"
                             if is_low
-                            else "✅ Sufficient"
+                            else " Sufficient"
                         ),
                     }
                 )
@@ -529,9 +529,9 @@ try:
                             else "-"
                         ),
                         "Status": (
-                            "⚠️ Low Stock"
+                            " Low Stock"
                             if is_low
-                            else "✅ Sufficient"
+                            else " Sufficient"
                         ),
                     }
                 )
@@ -643,7 +643,7 @@ try:
                         )
 
                 save_resource = st.form_submit_button(
-                    "💾 Save Changes",
+                    " Save Changes",
                     use_container_width=True,
                 )
 
@@ -686,7 +686,7 @@ try:
             # DELETE RESOURCE
             # -------------------------------------------------
 
-            with st.expander("🗑️ Delete Resource"):
+            with st.expander(" Delete Resource"):
 
                 st.warning(
                     "Resources with existing camp allocations "
@@ -792,7 +792,7 @@ try:
                     )
 
             add_resource_clicked = st.form_submit_button(
-                "➕ Add Resource",
+                " Add Resource",
                 use_container_width=True,
             )
 
@@ -923,7 +923,7 @@ try:
                     )
 
                     allocate_clicked = st.form_submit_button(
-                        "🏥 Allocate Resource",
+                        " Allocate Resource",
                         use_container_width=True,
                     )
 

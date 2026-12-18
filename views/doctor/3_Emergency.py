@@ -10,7 +10,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🚨", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 
 st.markdown(
     """
@@ -89,7 +89,7 @@ require_role("DOCTOR")
 st.markdown(
     """
     <div class="emergency-header">
-        <h1>🚨 Emergency Response Center</h1>
+        <h1> Emergency Response Center</h1>
         <p>
             Monitor assigned emergency cases, acknowledge alerts,
             coordinate patient support and track response activities.
@@ -117,14 +117,14 @@ try:
         if item.assigned_doctor_id == doctor.id and item.status != EmergencyStatus.RESOLVED
     ]
 
-    st.markdown("### 📊 Emergency Overview")
+    st.markdown("###  Emergency Overview")
 
     if not assigned_alerts:
-     st.success("✅ No active emergency alerts are assigned to you.")
+     st.success(" No active emergency alerts are assigned to you.")
     else:
-     st.metric("🔴 Active Assigned Alerts", len(assigned_alerts))
+     st.metric(" Active Assigned Alerts", len(assigned_alerts))
     st.divider()
-    st.markdown("### 🚑 Assigned Emergency Cases")
+    st.markdown("###  Assigned Emergency Cases")
     for alert in assigned_alerts:
         # Build header with patient details
         patient_info = ""
@@ -151,16 +151,16 @@ try:
         left, right, log_col = st.columns([1, 1, 2])
 
         if alert.status == EmergencyStatus.OPEN and left.button(
-            "✅ Acknowledge", key=f"doctor_ack_{alert.id}"
+            " Acknowledge", key=f"doctor_ack_{alert.id}"
         ):
             acknowledge_alert(db, alert.id, st.session_state.get("user_id"))
             st.rerun()
-        if right.button("🏁 Resolve", key=f"doctor_resolve_{alert.id}"):
+        if right.button(" Resolve", key=f"doctor_resolve_{alert.id}"):
             resolve_alert(db, alert.id, st.session_state.get("user_id"))
             st.rerun()
 
         # Response log timeline
-        with log_col.expander("📋 Emergency Response Timeline"):
+        with log_col.expander(" Emergency Response Timeline"):
             logs = list(
                 db.scalars(
                     select(EmergencyResponseLog)

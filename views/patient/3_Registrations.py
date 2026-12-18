@@ -9,7 +9,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 st.markdown(
     """
     <style>
@@ -76,7 +76,7 @@ patient_id = st.session_state.get("patient_id")
 st.markdown(
     """
     <div class="token-header">
-        <h1>🎫 My Registrations & Tokens</h1>
+        <h1> My Registrations & Tokens</h1>
         <p>
             Track your medical camp registrations, token numbers,
             queue status and estimated waiting time.
@@ -91,7 +91,7 @@ if patient_id is None:
 db = get_session()
 try:
     registrations = get_own_registrations(db, patient_id, patient_id)
-    st.markdown("### 📋 My Camp Registrations")
+    st.markdown("###  My Camp Registrations")
     st.caption("View your registration details and medical assessment status.")
     if registrations:
      st.dataframe(

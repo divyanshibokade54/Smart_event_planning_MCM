@@ -31,7 +31,7 @@ from utils.db_session import get_session
 
 st.set_page_config(
     page_title="Doctor Management | Medical Camp",
-    page_icon="🏥",
+    page_icon="MC",
     layout="wide",
 )
 
@@ -175,7 +175,7 @@ st.markdown(
 st.markdown(
     """
     <div class="page-header">
-        <h1>👨‍⚕️ Doctor Management</h1>
+        <h1> Doctor Management</h1>
         <p>Manage doctor profiles, specializations, availability
         and medical camp allocations.</p>
     </div>
@@ -232,10 +232,10 @@ try:
     col1, col2, col3, col4 = st.columns(4)
 
     metrics = [
-        (col1, "👨‍⚕️", "Total Doctors", total_doctors),
-        (col2, "✅", "Active Doctors", active_doctors),
-        (col3, "🩺", "Specializations", total_specializations),
-        (col4, "🏥", "Camp Allocations", total_allocations),
+        (col1, "", "Total Doctors", total_doctors),
+        (col2, "", "Active Doctors", active_doctors),
+        (col3, "", "Specializations", total_specializations),
+        (col4, "", "Camp Allocations", total_allocations),
     ]
 
     for column, icon, title, value in metrics:
@@ -272,11 +272,11 @@ try:
 
     tab1, tab2, tab3, tab4, tab5 = st.tabs(
         [
-            "📊 Overview",
-            "👨‍⚕️ Doctors",
-            "🩺 Specializations",
-            "🕒 Availability",
-            "🏥 Camp Allocations",
+            " Overview",
+            " Doctors",
+            " Specializations",
+            " Availability",
+            " Camp Allocations",
         ]
     )
 
@@ -398,7 +398,7 @@ try:
         st.subheader("Doctor Profiles")
 
         # Add doctor
-        with st.expander("➕ Add New Doctor", expanded=False):
+        with st.expander(" Add New Doctor", expanded=False):
 
             if not specializations:
 
@@ -459,7 +459,7 @@ try:
                     )
 
                     add_doctor = st.form_submit_button(
-                        "➕ Add Doctor",
+                        " Add Doctor",
                         use_container_width=True,
                     )
 
@@ -705,7 +705,7 @@ try:
                     )
 
                 save_doctor = st.form_submit_button(
-                    "💾 Save Changes",
+                    " Save Changes",
                     use_container_width=True,
                 )
 
@@ -741,7 +741,7 @@ try:
                     st.error(str(exc))
 
             # Delete doctor
-            with st.expander("🗑️ Delete Doctor"):
+            with st.expander(" Delete Doctor"):
 
                 st.warning(
                     "Deleting a doctor may fail if related records "
@@ -801,7 +801,7 @@ try:
         )
 
         with st.expander(
-            "➕ Add New Specialization",
+            " Add New Specialization",
             expanded=False,
         ):
 
@@ -935,7 +935,7 @@ try:
 
                         st.error(str(exc))
 
-            with st.expander("🗑️ Delete Specialization"):
+            with st.expander(" Delete Specialization"):
 
                 st.warning(
                     "A specialization cannot be deleted "
@@ -1047,7 +1047,7 @@ try:
                         )
 
                     add_availability = st.form_submit_button(
-                        "➕ Add Availability",
+                        " Add Availability",
                         use_container_width=True,
                     )
 
@@ -1146,7 +1146,7 @@ try:
                     )
 
                     allocate_doctor = st.form_submit_button(
-                        "🏥 Allocate Doctor",
+                        " Allocate Doctor",
                         use_container_width=True,
                     )
 

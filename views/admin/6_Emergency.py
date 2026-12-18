@@ -15,7 +15,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🚨", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 
 st.markdown(
     """
@@ -108,7 +108,7 @@ require_role("ADMIN")
 st.markdown(
     """
     <div class="emergency-header">
-        <h1>🚨 Emergency Coordination Center</h1>
+        <h1> Emergency Coordination Center</h1>
         <p>
             Monitor emergency incidents, manage alert severity,
             coordinate medical responses and track resolution progress.
@@ -121,23 +121,23 @@ st.markdown(
 db = get_session()
 try:
     # ── Emergency Dashboard Overview ───────────────────────────────────
-    st.markdown("### 📊 Emergency Overview")
+    st.markdown("###  Emergency Overview")
     alerts = get_all_alerts(db)
     active_alerts = [a for a in alerts if a.status != EmergencyStatus.RESOLVED]
     metric = get_response_time_metric(db)
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("🔴 Active Emergencies", len(active_alerts))
-    m2.metric("📊 Total Alerts", len(alerts))
+    m1.metric(" Active Emergencies", len(active_alerts))
+    m2.metric(" Total Alerts", len(alerts))
     m3.metric("⏱ Avg Acknowledge", f"{metric['average_acknowledgement_minutes'] or '—'} min")
-    m4.metric("✅ Avg Resolution", f"{metric['average_resolution_minutes'] or '—'} min")
+    m4.metric(" Avg Resolution", f"{metric['average_resolution_minutes'] or '—'} min")
 
     st.divider()
 
     # ── Manual raise-alert form ──────────────────────────────────────────
-    st.markdown("### 🚑 Emergency Management")
+    st.markdown("###  Emergency Management")
 
-    with st.expander("➕ Raise New Emergency Alert", expanded=False):
+    with st.expander(" Raise New Emergency Alert", expanded=False):
         from modules.camp_management import get_all_camps
 
         camps = get_all_camps(db)
@@ -150,7 +150,7 @@ try:
                 )
                 severity = st.selectbox("Severity", [s.value for s in EmergencySeverity])
                 description = st.text_area("Description")
-                submitted = st.form_submit_button("🚨 Raise Alert")
+                submitted = st.form_submit_button(" Raise Alert")
             if submitted:
                 if not description.strip():
                     st.error("Please enter a description.")
@@ -194,7 +194,11 @@ try:
                         item.assigned_doctor.full_name if item.assigned_doctor else "Not assigned"
                     ),
                     "Created": item.created_at,
-                    "Resolved": item.resolved_at or "—",
+                    "Resolved": (
+                        item.resolved_at.strftime("%Y-%m-%d %H:%M")
+                        if item.resolved_at
+                        else "-"
+                    ),
                 }
             )
         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
@@ -224,16 +228,16 @@ try:
 
         if alert.status != EmergencyStatus.RESOLVED:
             if alert.status == EmergencyStatus.OPEN and col_ack.button(
-                "✅ Acknowledge", key=f"admin_ack_{alert.id}"
+                " Acknowledge", key=f"admin_ack_{alert.id}"
             ):
                 acknowledge_alert(db, alert.id, st.session_state.get("user_id"))
                 st.rerun()
-            if col_resolve.button("🏁 Resolve", key=f"admin_resolve_{alert.id}"):
+            if col_resolve.button(" Resolve", key=f"admin_resolve_{alert.id}"):
                 resolve_alert(db, alert.id, st.session_state.get("user_id"))
                 st.rerun()
 
         # Response log timeline
-        with col_log.expander("📋 Response Log"):
+        with col_log.expander(" Response Log"):
             from sqlalchemy import select
 
             logs = list(

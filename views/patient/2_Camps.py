@@ -12,7 +12,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 st.markdown(
     """
     <style>
@@ -97,7 +97,7 @@ if patient_id is None:
 st.markdown(
     """
     <div class="camp-header">
-        <h1>🏥 Available Medical Camps</h1>
+        <h1> Available Medical Camps</h1>
         <p>
             Explore upcoming medical camps, find suitable healthcare services,
             and register with your medical information.
@@ -114,7 +114,7 @@ try:
     camps = get_all_camps(db)
     available_camps = [camp for camp in camps if camp.status not in {CampStatus.CANCELLED, CampStatus.COMPLETED}]
 
-    st.markdown("### 📅 Available Camps")
+    st.markdown("###  Available Camps")
     st.caption("Explore camp schedules, locations and availability.")
     st.dataframe(
         pd.DataFrame(
@@ -155,7 +155,7 @@ try:
         )
 
         history = patient.medical_history
-        with st.expander("🩺 Saved Medical History", expanded=True):
+        with st.expander(" Saved Medical History", expanded=True):
             if history:
                 st.write(f"**Chronic conditions:** {history.chronic_conditions or 'None recorded'}")
                 st.write(f"**Allergies:** {history.allergies or 'None recorded'}")
@@ -164,7 +164,7 @@ try:
                 st.write(f"**Blood group:** {history.blood_group or patient.blood_group or 'Not recorded'}")
             else:
                 st.info("No saved history yet. Add it from My Profile and History.")
-        st.markdown("### 📝 Patient Registration & Health Assessment")
+        st.markdown("###  Patient Registration & Health Assessment")
         st.caption("Provide your current health details for automatic triage.")
         with st.form("camp_registration_form"):
             patient_type = st.selectbox("Patient type", list(PatientType), format_func=lambda item: item.value)

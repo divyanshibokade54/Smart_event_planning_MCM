@@ -11,7 +11,7 @@ from services.consultation_service import (
 )
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 
 st.markdown(
     """
@@ -109,7 +109,7 @@ require_role("DOCTOR")
 st.markdown(
     """
     <div class="consultation-header">
-        <h1>🩺 Patient Consultation</h1>
+        <h1> Patient Consultation</h1>
         <p>
             Review patient health information, record diagnosis,
             prescribe treatment and manage patient care.
@@ -145,7 +145,7 @@ try:
     patient = registration.patient
     intake = registration.intake
     history = patient.medical_history
-    st.markdown("### 👤 Current Patient Details")
+    st.markdown("###  Current Patient Details")
     st.caption(f"Active consultation | Token Number: {token.token_number}")
     cols = st.columns(4)
     cols[0].metric("Name", patient.full_name)
@@ -153,16 +153,16 @@ try:
     cols[2].metric("Patient type", registration.patient_type.value)
     cols[3].metric("Severity", intake.severity if intake else "—")
     st.write(f"**Current symptoms:** {registration.symptoms or (intake.current_symptoms if intake else '—')}")
-    st.markdown("### 📋 Patient Health Assessment")
+    st.markdown("###  Patient Health Assessment")
     with st.expander("Registration Intake Details", expanded=True):
         st.write({"Symptoms": intake.current_symptoms if intake else None, "Duration": intake.symptom_duration_days if intake else None,
                   "Severity": intake.severity if intake else None, "Temperature": intake.temperature if intake else None,
                   "Blood pressure": intake.blood_pressure if intake else None})
-    st.markdown("### 🩺 Medical History")
+    st.markdown("###  Medical History")
     with st.expander("Previous Medical Information", expanded=True):
         st.write({"Allergies": history.allergies if history else None, "Chronic conditions": history.chronic_conditions if history else None,
                   "Medications": history.current_medications if history else None})
-    st.markdown("### 📝 Diagnosis & Treatment")
+    st.markdown("###  Diagnosis & Treatment")
     st.caption("Enter the consultation findings and prescribed treatment.")
 
     with st.form("consultation_form"):
@@ -176,7 +176,7 @@ try:
             st.success("Consultation saved.")
         except ValueError as exc:
             st.error(str(exc))
-    st.markdown("### ⚕️ Patient Care Actions")
+    st.markdown("###  Patient Care Actions")
     action_cols = st.columns(3)
     with action_cols[0]:
         if st.button("Complete consultation"):

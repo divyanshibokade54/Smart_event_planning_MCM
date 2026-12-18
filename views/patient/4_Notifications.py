@@ -9,7 +9,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 st.markdown(
     """
     <style>
@@ -78,7 +78,7 @@ require_role("PATIENT")
 st.markdown(
     """
     <div class="notification-header">
-        <h1>🔔 My Notifications</h1>
+        <h1> My Notifications</h1>
         <p>
             Stay informed about medical camp updates,
             emergency alerts and important healthcare notifications.
@@ -93,10 +93,10 @@ try:
     notifications = get_own_notifications(db, user_id, user_id)
     unread_count = sum(not item.is_read for item in notifications)
 
-    st.markdown("### 📬 Notification Summary")
+    st.markdown("###  Notification Summary")
     st.metric("Unread Notifications", unread_count)
 
-    st.markdown("### 📋 All Notifications")
+    st.markdown("###  All Notifications")
     if notifications:
      st.dataframe(
         pd.DataFrame(

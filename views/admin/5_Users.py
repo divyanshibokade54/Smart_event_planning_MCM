@@ -24,7 +24,7 @@ from utils.api_client import (
 
 st.set_page_config(
     page_title="User Management | Medical Camp",
-    page_icon="🏥",
+    page_icon="MC",
     layout="wide",
 )
 
@@ -170,7 +170,7 @@ div[data-testid="stAlert"] {
 st.markdown(
     """
     <div class="page-header">
-        <h1>👥 User Management</h1>
+        <h1> User Management</h1>
         <p>
             Create staff accounts, manage access permissions,
             monitor account activity and maintain account security.
@@ -301,9 +301,9 @@ try:
 
     tab1, tab2, tab3 = st.tabs(
         [
-            "➕ Create Account",
-            "📋 All Accounts",
-            "⚙️ Manage Account",
+            " Create Account",
+            " All Accounts",
+            " Manage Account",
         ]
     )
 
@@ -389,7 +389,7 @@ try:
             )
 
             create_clicked = st.form_submit_button(
-                "➕ Create Account",
+                " Create Account",
                 use_container_width=True,
             )
 
@@ -486,7 +486,7 @@ try:
 
             with search_col:
                 search_text = st.text_input(
-                    "🔍 Search Account",
+                    " Search Account",
                     placeholder="Search name or email",
                 )
 
@@ -705,7 +705,7 @@ try:
                 )
 
                 reset_clicked = st.form_submit_button(
-                    "🔐 Reset Password",
+                    " Reset Password",
                     use_container_width=True,
                 )
 

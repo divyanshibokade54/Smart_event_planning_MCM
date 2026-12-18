@@ -11,7 +11,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 
 st.markdown(
     """
@@ -95,7 +95,7 @@ require_role("DOCTOR")
 st.markdown(
     """
     <div class="queue-header">
-        <h1>🔢 My Patient Queue</h1>
+        <h1> My Patient Queue</h1>
         <p>
             Monitor patient tokens, manage waiting patients,
             and coordinate consultations efficiently.
@@ -124,7 +124,7 @@ try:
         st.info("You are not allocated to a camp yet.")
         st.stop()
 
-    st.markdown("### 🏥 Select Medical Camp")
+    st.markdown("###  Select Medical Camp")
     selected_label = st.selectbox("Choose your allocated camp", list(camp_options))
     camp_id = camp_options[selected_label]
     queue = get_queue(db, camp_id)

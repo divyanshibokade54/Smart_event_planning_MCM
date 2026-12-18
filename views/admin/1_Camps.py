@@ -24,7 +24,7 @@ from utils.db_session import get_session
 
 st.set_page_config(
     page_title="Camps | Medical Camp Management",
-    page_icon="🏥",
+    page_icon="MC",
     layout="wide",
 )
 
@@ -295,7 +295,7 @@ try:
         unsafe_allow_html=True
     )
 
-    st.subheader("📍 Locations")
+    st.subheader("Locations")
 
     with st.expander("＋ Add a New Location", expanded=not locations):
 
@@ -373,12 +373,12 @@ try:
                 st.markdown(
                     f"""
                     <div class="camp-card">
-                        <h4>📍 {location.name}</h4>
+                        <h4> {location.name}</h4>
                         <div class="camp-meta">
                             {location.address}
                         </div>
                         <div class="camp-meta">
-                            🏙️ {location.city or "City not specified"}
+                             {location.city or "City not specified"}
                         </div>
                     </div>
                     """,
@@ -387,7 +387,7 @@ try:
 
         # EDIT LOCATION
 
-        with st.expander("✏️ Edit or Remove a Location"):
+        with st.expander(" Edit or Remove a Location"):
 
             location_labels = {
                 f"{loc.name} — {loc.city or 'No city'} (ID {loc.id})": loc.id
@@ -495,7 +495,7 @@ try:
         unsafe_allow_html=True
     )
 
-    st.subheader("🏥 Create Medical Camp")
+    st.subheader("Create Medical Camp")
 
     if not locations:
 
@@ -688,14 +688,14 @@ try:
             st.markdown(
                 f"""
                 <div class="camp-card">
-                    <h4>🏥 {camp.name}</h4>
+                    <h4> {camp.name}</h4>
 
                     <div class="camp-meta">
-                        📅 {camp_date_text}
+                         {camp_date_text}
                         &nbsp; · &nbsp;
-                        📍 {camp.target_city or "City not set"}
+                         {camp.target_city or "City not set"}
                         &nbsp; · &nbsp;
-                        👥 Capacity: {camp.capacity}
+                         Capacity: {camp.capacity}
                     </div>
 
                     <div class="camp-meta">
@@ -712,7 +712,7 @@ try:
         # EDIT OR DELETE CAMP
         # --------------------------------------------------
 
-        with st.expander("✏️ Edit or Delete a Medical Camp"):
+        with st.expander(" Edit or Delete a Medical Camp"):
 
             camp_options = {
                 f"{camp.name} (ID {camp.id})": camp.id

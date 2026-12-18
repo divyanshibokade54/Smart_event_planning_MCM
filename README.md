@@ -132,6 +132,8 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
+Set four unique values for `DEMO_ADMIN_PASSWORD`, `DEMO_DOCTOR_PASSWORD`, `DEMO_COORDINATOR_PASSWORD`, and `DEMO_PATIENT_PASSWORD` in `.env` before running the seed script. Use at least eight characters for each. The seed script stores only salted password hashes.
+
 Configure the database settings if required.
 
 The default database is SQLite:
@@ -285,12 +287,14 @@ Use Swagger UI to inspect the available endpoints, provide request data and view
 
 The application supports four user roles.
 
-| Role | Email | Password |
-|---|---|---|
-| Administrator | `admin@medicalcamp.local` | `admin123` |
-| Coordinator | `coordinator@medicalcamp.local` | `coord123` |
-| Doctor | `doctor@medicalcamp.local` | `doctor123` |
-| Patient | `patient@medicalcamp.local` | `patient123` |
+| Role | Demo username |
+|---|---|
+| Administrator | `admin@medicalcamp.local` |
+| Coordinator | `coordinator@medicalcamp.local` |
+| Doctor | `doctor@medicalcamp.local` |
+| Patient | `patient@medicalcamp.local` |
+
+Demo passwords are chosen locally through the environment variables above. The login page never displays them.
 
 ### Role Permissions
 

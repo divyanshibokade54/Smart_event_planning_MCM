@@ -16,7 +16,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Admin Analytics", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Admin Analytics", page_icon="MC", layout="wide")
 st.markdown("""
 <style>
 /* Main dashboard background */
@@ -115,7 +115,7 @@ div[data-testid="stSelectbox"] label {
 require_role("ADMIN")
 st.markdown("""
 <div class="dashboard-heading">
-    <h1>📊 Admin Analytics Dashboard</h1>
+    <h1> Admin Analytics Dashboard</h1>
     <p>
         Monitor medical camps, patient registrations,
         doctors, resources and emergency operations.

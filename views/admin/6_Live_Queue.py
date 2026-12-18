@@ -13,7 +13,7 @@ from utils.db_session import get_session
 
 st.set_page_config(
     page_title="Live Queue | Medical Camp",
-    page_icon="🔢",
+    page_icon="MC",
     layout="wide"
 )
 
@@ -104,7 +104,7 @@ div[data-testid="stAlert"] {
 # Dashboard Header
 st.markdown("""
 <div class="queue-header">
-    <h1>🔢 Live Queue Monitoring</h1>
+    <h1> Live Queue Monitoring</h1>
     <p>Monitor patient waiting lists, predicted waiting times
     and doctor workload across medical camps.</p>
 </div>
@@ -113,7 +113,7 @@ st.markdown("""
 refresh_col, info_col = st.columns([1, 5])
 
 with refresh_col:
-    if st.button("🔄 Refresh Queue", use_container_width=True):
+    if st.button("Refresh Queue", use_container_width=True):
         st.rerun()
 
 with info_col:
@@ -139,11 +139,11 @@ try:
         rows.append({"Token": token.token_number, "Patient": token.registration.patient.full_name,
                      "Priority": token.priority.value, "Status": token.status.value,
                      "Predicted wait (minutes)": round(predicted_wait, 1)})
-    st.markdown("### 📋 Patient Queue")
+    st.markdown("###  Patient Queue")
     st.caption("Patient tokens, priority levels, current status and estimated waiting time.")
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
-    st.markdown("### 👨‍⚕️ Doctor Workload")
+    st.markdown("###  Doctor Workload")
     st.caption("Monitor assigned patients and the current workload of active doctors.")
     doctors = {doctor.id: doctor for doctor in get_all_doctors(db, is_active=True, limit=500)}
     doctor_rows = []

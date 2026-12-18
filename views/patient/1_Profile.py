@@ -11,7 +11,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 st.markdown(
     """
     <style>
@@ -99,7 +99,7 @@ try:
     st.markdown(
     """
     <div class="profile-header">
-        <h1>👤 My Profile & Medical History</h1>
+        <h1> My Profile & Medical History</h1>
         <p>
             Manage your personal information and medical details.
             Your saved medical history can be reused for future camp registrations.
@@ -109,7 +109,7 @@ try:
     unsafe_allow_html=True,
 )
     with st.form("profile_form"):
-        st.markdown("### 👤 Personal Information")
+        st.markdown("###  Personal Information")
         full_name = st.text_input("Full name", value=patient.full_name)
         phone = st.text_input("Phone", value=patient.phone)
         age = st.number_input("Age", min_value=0, max_value=120, value=patient.age or 0)
@@ -132,7 +132,7 @@ try:
             st.error(str(exc))
 
     with st.form("medical_history_form"):
-        st.markdown("### 🩺 Medical Information")
+        st.markdown("###  Medical Information")
         chronic_conditions = st.text_area("Chronic conditions", value=history.chronic_conditions if history else "")
         allergies = st.text_area("Allergies", value=history.allergies if history else "")
         current_medications = st.text_area("Current medications", value=history.current_medications if history else "")

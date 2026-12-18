@@ -30,7 +30,7 @@ from utils.db_session import get_session
 
 st.set_page_config(
     page_title="Patient Registration",
-    page_icon="🏥",
+    page_icon="MC",
     layout="wide",
 )
 
@@ -200,7 +200,7 @@ st.markdown(
         box-shadow: 0 5px 16px rgba(22,54,92,0.12);
     ">
         <h1 style="color:white; margin:0; font-size:30px;">
-            👥 Patient Registration
+             Patient Registration
         </h1>
         <p style="color:#e4f1ff; margin:8px 0 0 0; font-size:15px;">
             Register patients, manage medical camp registrations,
@@ -254,28 +254,28 @@ try:
         show_metric(
             "Total Patients",
             total_patients,
-            "👥",
+            "",
         )
 
     with metric2:
         show_metric(
             "Total Registrations",
             total_registrations,
-            "📋",
+            "",
         )
 
     with metric3:
         show_metric(
             "Active Registrations",
             active_registrations,
-            "🟢",
+            "",
         )
 
     with metric4:
         show_metric(
             "Completed",
             completed_registrations,
-            "✅",
+            "",
         )
 
     st.write("")
@@ -286,9 +286,9 @@ try:
 
     tab1, tab2, tab3 = st.tabs(
         [
-            "👤 Patient Management",
-            "📝 New Camp Registration",
-            "📊 Registration Records",
+            " Patient Management",
+            " New Camp Registration",
+            " Registration Records",
         ]
     )
 
@@ -298,7 +298,7 @@ try:
 
     with tab1:
 
-        st.markdown("### 👤 Patient Management")
+        st.markdown("###  Patient Management")
 
         st.write(
             "Create new patient records, search existing patients "
@@ -307,9 +307,9 @@ try:
 
         create_tab, view_tab, edit_tab = st.tabs(
             [
-                "➕ Add Patient",
-                "🔍 View Patients",
-                "✏️ Edit Patient",
+                " Add Patient",
+                " View Patients",
+                " Edit Patient",
             ]
         )
 
@@ -375,7 +375,7 @@ try:
                 st.caption("* Required fields")
 
                 submitted = st.form_submit_button(
-                    "➕ Create Patient",
+                    " Create Patient",
                     use_container_width=True,
                     type="primary",
                 )
@@ -562,7 +562,7 @@ try:
                         )
 
                     update_submitted = st.form_submit_button(
-                        "💾 Save Changes",
+                        " Save Changes",
                         use_container_width=True,
                         type="primary",
                     )
@@ -601,7 +601,7 @@ try:
 
                 st.divider()
 
-                with st.expander("🗑️ Delete Patient"):
+                with st.expander(" Delete Patient"):
 
                     st.warning(
                         "A patient cannot be deleted while camp registrations exist."
@@ -642,7 +642,7 @@ try:
 
     with tab2:
 
-        st.markdown("### 📝 New Camp Registration")
+        st.markdown("###  New Camp Registration")
 
         st.write(
             "Register an existing patient for a medical camp."
@@ -718,7 +718,7 @@ try:
                 st.caption("* Required fields")
 
                 registration_submitted = st.form_submit_button(
-                    "📝 Register Patient",
+                    " Register Patient",
                     use_container_width=True,
                     type="primary",
                 )
@@ -787,7 +787,7 @@ try:
 
     with tab3:
 
-        st.markdown("### 📊 Registration Records")
+        st.markdown("###  Registration Records")
 
         st.write(
             "View, filter and manage patient registrations."
@@ -942,7 +942,7 @@ try:
                 )
 
                 registration_update = st.form_submit_button(
-                    "💾 Update Registration",
+                    " Update Registration",
                     use_container_width=True,
                     type="primary",
                 )
@@ -972,7 +972,7 @@ try:
             # DELETE REGISTRATION
             # -------------------------------------------------
 
-            with st.expander("🗑️ Delete Registration"):
+            with st.expander(" Delete Registration"):
 
                 st.warning(
                     "This permanently removes the selected registration."

@@ -7,7 +7,7 @@ from utils.auth_guard import require_role
 from utils.db_session import get_session
 
 
-st.set_page_config(page_title="Medical Camp Management", page_icon="⚙️", layout="wide")
+st.set_page_config(page_title="Medical Camp Management", page_icon="MC", layout="wide")
 require_role("ADMIN")
 st.title("Application Settings")
 st.caption("Changes are stored in the database and apply to new queue and emergency operations.")
