@@ -680,6 +680,11 @@ def _pages_for_role(role: str):
         return {
             "Administration": [
                 st.Page(
+                    "chatbot/chatbot_ui.py",
+                     title="Medical Camp Assistant",
+                     icon="🤖",
+                ),
+                st.Page(
                     "views/admin/dashboard.py",
                     title="Analytics Dashboard",
                     icon="📊",
@@ -724,6 +729,11 @@ def _pages_for_role(role: str):
             "Coordination": [
                 dashboard,
                 st.Page(
+                     "chatbot/chatbot_ui.py",
+                      title="Medical Camp Assistant",
+                      icon="🤖",
+                ),
+                st.Page(
                     "views/admin/6_Live_Queue.py",
                     title="Live Queue",
                     icon="🔢",
@@ -747,6 +757,11 @@ def _pages_for_role(role: str):
             "Doctor Workspace": [
                 dashboard,
                 st.Page(
+                    "chatbot/chatbot_ui.py",
+                     title="Medical Camp Assistant",
+                     icon="🤖",
+                ),
+                st.Page(
                     "views/doctor/1_Queue.py",
                     title="My Queue",
                     icon="🔢",
@@ -762,6 +777,11 @@ def _pages_for_role(role: str):
     return {
         "Patient Workspace": [
             dashboard,
+            st.Page(
+                "chatbot/chatbot_ui.py",
+                 title="Medical Camp Assistant",
+                 icon="🤖",
+            ),
             st.Page(
                 "views/patient/1_Profile.py",
                 title="My Profile",
