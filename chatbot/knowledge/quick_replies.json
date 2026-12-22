@@ -1,0 +1,22 @@
+{
+  "PUBLIC": {
+    "en": ["Upcoming medical camps", "How to register", "Emergency guidance"],
+    "hinglish": ["Aane wale camps", "Register kaise karein", "Emergency mein kya karein"]
+  },
+  "PATIENT": {
+    "en": ["My token status", "My registrations", "My notifications"],
+    "hinglish": ["Mera token status", "Mere registrations", "Meri notifications"]
+  },
+  "DOCTOR": {
+    "en": ["My queue", "Doctor allocation by camp", "Upcoming camps"],
+    "hinglish": ["Meri queue", "Camp ke doctor allocation", "Aane wale camps"]
+  },
+  "COORDINATOR": {
+    "en": ["Today's summary", "Open emergency alerts", "Camp resources"],
+    "hinglish": ["Aaj ka summary", "Open emergency alerts", "Camp resources"]
+  },
+  "ADMIN": {
+    "en": ["Today's summary", "Open emergency alerts", "Camp resources"],
+    "hinglish": ["Aaj ka summary", "Open emergency alerts", "Camp resources"]
+  }
+}

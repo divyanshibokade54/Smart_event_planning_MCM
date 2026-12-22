@@ -1,0 +1,156 @@
+{
+  "safety_notice": "AI-generated information, not medical advice.",
+  "patient_not_queued": {"en": ["not in the waiting queue"], "hinglish": ["queue mein nahi"]},
+  "patient_wait_unavailable": {"en": ["unavailable"], "hinglish": ["abhi uplabdh nahi"]},
+  "patient_token_unissued": {"en": ["not issued"], "hinglish": ["issue nahi hua"]},
+  "doctor_specialization_unspecified": {"en": ["not specified"], "hinglish": ["nirdharit nahi"]},
+  "doctor_room_unlisted": {"en": ["room not listed"], "hinglish": ["room listed nahi hai"]},
+  "patient_tokens": {
+    "en": [
+      "Here are your current token details:\n{rows}",
+      "Your live queue information is:\n{rows}",
+      "I checked your tokens and wait estimates:\n{rows}"
+    ],
+    "hinglish": [
+      "Aapke current token details ye hain:\n{rows}",
+      "Aapki live queue ki jaankari:\n{rows}",
+      "Maine aapke tokens aur wait estimate check kiye:\n{rows}"
+    ]
+  },
+  "patient_token_row": {
+    "en": ["Token {number} at {camp}: {status}; queue position {position}; estimated wait {wait} minutes."],
+    "hinglish": ["{camp} mein token {number}: {status}; queue position {position}; andazee wait {wait} minute."]
+  },
+  "patient_no_token": {
+    "en": [
+      "You do not have an active queue token yet. Open Available Camps, choose a camp, and complete registration to receive one.",
+      "I couldn't find an active token for your account. Register for a camp from Available Camps; a token is created after registration.",
+      "There is no active token on your account right now. Your next step is to select and register for a camp under Available Camps."
+    ],
+    "hinglish": [
+      "Aapke account par abhi active queue token nahi hai. Available Camps se camp chun kar registration complete karein.",
+      "Mujhe aapka active token nahi mila. Available Camps khol kar camp mein register karein; registration ke baad token milega.",
+      "Abhi aapke account par active token nahi hai. Agla step: Available Camps mein camp select karke register karein."
+    ]
+  },
+  "patient_registrations": {
+    "en": [
+      "Your camp registrations:\n{rows}",
+      "I found these registrations on your account:\n{rows}",
+      "Here is your registration status by camp:\n{rows}"
+    ],
+    "hinglish": [
+      "Aapke camp registrations:\n{rows}",
+      "Aapke account par ye registrations mile:\n{rows}",
+      "Camp ke hisaab se aapka registration status:\n{rows}"
+    ]
+  },
+  "patient_registration_row": {
+    "en": ["{camp}: {status}; token {token}; queue position {position}; estimated wait {wait} minutes."],
+    "hinglish": ["{camp}: {status}; token {token}; queue position {position}; andazee wait {wait} minute."]
+  },
+  "patient_no_registrations": {
+    "en": [
+      "There are no camp registrations on your account. Open Available Camps, choose a camp, and register there.",
+      "I couldn't find a registration for you yet. You can register from the Available Camps page.",
+      "Your account has no camp registrations right now. Select a camp in Available Camps to get started."
+    ],
+    "hinglish": [
+      "Aapke account par camp registration nahi hai. Available Camps mein camp chun kar register karein.",
+      "Abhi aapka registration nahi mila. Available Camps page se camp mein register kar sakte hain.",
+      "Filhaal aapke account par camp registration nahi hai. Available Camps mein camp select karke shuru karein."
+    ]
+  },
+  "patient_notifications": {
+    "en": [
+      "Your notifications ({unread} unread):\n{rows}",
+      "I checked your account alerts; {unread} are unread:\n{rows}",
+      "Here are the latest notifications for your account ({unread} unread):\n{rows}"
+    ],
+    "hinglish": [
+      "Aapki notifications ({unread} unread):\n{rows}",
+      "Aapke account alerts check kiye; {unread} unread hain:\n{rows}",
+      "Aapke account ki latest notifications ({unread} unread):\n{rows}"
+    ]
+  },
+  "patient_notification_row": {
+    "en": ["{camp} ({date}): {message}"],
+    "hinglish": ["{camp} ({date}): {message}"]
+  },
+  "patient_no_notifications": {
+    "en": [
+      "You have no notifications right now. New camp alerts will appear in your Notifications page.",
+      "There are no notifications on your account yet. Check the Notifications page again for new camp updates.",
+      "I found no notifications for you. Camp updates will show in your Notifications page when available."
+    ],
+    "hinglish": [
+      "Abhi aapki notifications nahi hain. Naye camp alerts Notifications page par dikhenge.",
+      "Aapke account par abhi koi notification nahi hai. Camp updates ke liye Notifications page check karein.",
+      "Mujhe aapki notifications nahi mili. Naye camp updates Notifications page par aayenge."
+    ]
+  },
+  "camp_allocation_clarify": {
+    "en": [
+      "Which camp do you mean? Choose a camp below to see its assigned doctors. {camp_names}",
+      "I can check the doctor allocation. Which camp should I look up? Pick its name below. {camp_names}",
+      "Please choose the camp whose doctor assignments you want to see. {camp_names}"
+    ],
+    "hinglish": [
+      "Aap kis camp ki baat kar rahe hain? Assigned doctors dekhne ke liye neeche camp chunein. {camp_names}",
+      "Main doctor allocation check kar sakta hoon. Kaunsa camp dekhna hai? Neeche naam select karein. {camp_names}",
+      "Doctor assignments dekhne ke liye camp ka naam chunein. {camp_names}"
+    ]
+  },
+  "camp_allocation_result": {
+    "en": [
+      "Doctors allocated to {camp}:\n{rows}",
+      "For {camp}, the current doctor allocation is:\n{rows}",
+      "I found these doctor assignments for {camp}:\n{rows}"
+    ],
+    "hinglish": [
+      "{camp} ke liye allocated doctors:\n{rows}",
+      "{camp} mein abhi doctor allocation ye hai:\n{rows}",
+      "{camp} ke doctor assignments ye mile:\n{rows}"
+    ]
+  },
+  "camp_doctor_row": {
+    "en": ["{name} ({specialization}); {room}"],
+    "hinglish": ["{name} ({specialization}); {room}"]
+  },
+  "camp_allocation_empty": {
+    "en": [
+      "No doctors are allocated to {camp} yet. Contact the camp coordinator for the latest staffing plan.",
+      "I couldn't find a doctor assignment for {camp}. The coordinator can confirm its staffing plan.",
+      "{camp} has no doctor allocation recorded yet. Please check with the camp coordinator."
+    ],
+    "hinglish": [
+      "{camp} ke liye abhi doctor allocate nahi hue. Latest staffing ke liye coordinator se poochhein.",
+      "{camp} ka doctor assignment nahi mila. Camp coordinator staffing plan confirm kar sakte hain.",
+      "{camp} ke liye doctor allocation record nahi hai. Kripya camp coordinator se check karein."
+    ]
+  },
+  "camp_allocation_not_found": {
+    "en": [
+      "I couldn't find that camp. Choose one of the available camp names below.",
+      "That camp name did not match a record. Select a camp below and I will check its doctors.",
+      "I don't have a matching camp record. Pick a listed camp to view its allocation."
+    ],
+    "hinglish": [
+      "Mujhe ye camp nahi mila. Neeche diye gaye available camps mein se chunein.",
+      "Is naam ka camp record nahi mila. Neeche camp select karein, main doctors check karunga.",
+      "Matching camp record nahi mila. Allocation dekhne ke liye listed camp chunein."
+    ]
+  },
+  "unknown": {
+    "en": [
+      "I can help with {capabilities}. Choose an option below or ask about one specific camp.",
+      "I can look up {capabilities}. Pick one of the options below to get started.",
+      "I can answer questions about {capabilities}. Try a role-specific option below."
+    ],
+    "hinglish": [
+      "Main {capabilities} mein madad kar sakta hoon. Neeche option chunein ya kisi camp ke baare mein poochhein.",
+      "Main {capabilities} check kar sakta hoon. Shuru karne ke liye neeche option chunein.",
+      "Main {capabilities} par sawaalon ka jawab de sakta hoon. Neeche role ke hisaab se option try karein."
+    ]
+  }
+}

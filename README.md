@@ -202,7 +202,54 @@ Keep both services running while using the integrated application.
 
 ---
 
-## 6. FastAPI REST API - User Management
+## 6. Medical Camp Assistant LLM Providers
+
+The Medical Camp Assistant has a local keyword fallback and can use multiple
+OpenAI-compatible providers in sequential failover order. Configure the order in
+`.env`:
+
+```text
+LLM_PROVIDER_ORDER=gemini,groq,none
+```
+
+The service tries providers from left to right, never sends the same request to
+two providers simultaneously, and always keeps `none` as the final fallback.
+A provider with a missing API key, model, or required endpoint is skipped. A
+rate-limited provider is placed on a short configurable cooldown before it is
+considered again.
+
+| Provider | Required environment variables | Example endpoint |
+|---|---|---|
+| Gemini | `GEMINI_API_KEY`, `GEMINI_BASE_URL`, `GEMINI_MODEL`, optional `GEMINI_API_STYLE` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| Groq | `GROQ_API_KEY`, `GROQ_BASE_URL`, `GROQ_MODEL`, optional `GROQ_API_STYLE` | `https://api.groq.com/openai/v1` |
+| OpenRouter | `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`, optional `OPENROUTER_API_STYLE` | `https://openrouter.ai/api/v1` |
+| Ollama | `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, optional `OLLAMA_API_STYLE` | `http://localhost:11434/v1` |
+| OpenAI | `OPENAI_API_KEY`, `OPENAI_MODEL`, optional `OPENAI_API_STYLE` | OpenAI default endpoint |
+| Local fallback | `none` in `LLM_PROVIDER_ORDER` | Existing keyword chatbot |
+
+Model names are intentionally left for the provider's current documentation;
+the application does not assume a model name. The provider that answers is
+logged by name only. API keys remain server-side and must not be committed.
+
+The assistant sends user messages and approved tool results only. It does not
+send the whole database to a provider. Free provider tiers may use submitted
+inputs according to their own terms, so use demo or seed data until the
+provider's privacy and retention policy has been reviewed.
+
+All providers use Chat Completions by default. Set `OPENAI_API_STYLE=responses`
+to use the Responses API for OpenAI only; other providers always use Chat
+Completions. `LLM_HISTORY_TURNS` controls how many prior user/assistant turns
+are sent with each request. Run `python -m chatbot.check_llm` to test provider
+connectivity and tool calling without sending patient data.
+
+It exposes only narrow, read-only, role-aware tools for camps, registrations,
+tokens, notifications, queues, resources, dashboards, alerts, and help content.
+Emergency phrases are handled by fixed application guidance before any provider
+call.
+
+---
+
+## 7. FastAPI REST API - User Management
 
 The project includes a FastAPI backend that provides REST API endpoints for user account management.
 
@@ -283,7 +330,7 @@ Use Swagger UI to inspect the available endpoints, provide request data and view
 
 ---
 
-## 7. User Roles and Demo Credentials
+## 8. User Roles and Demo Credentials
 
 The application supports four user roles.
 
@@ -307,7 +354,7 @@ Demo passwords are chosen locally through the environment variables above. The l
 
 ---
 
-## 8. Database Structure
+## 9. Database Structure
 
 The project uses SQLAlchemy ORM for database operations.
 
@@ -344,7 +391,7 @@ database/connection.py
 
 ---
 
-## 9. Authentication and Role-Based Access
+## 10. Authentication and Role-Based Access
 
 The authentication module is implemented in:
 
@@ -378,7 +425,7 @@ utils/auth_guard.py
 
 ---
 
-## 10. Patient Registration and Automatic Triage
+## 11. Patient Registration and Automatic Triage
 
 The patient registration module supports:
 
@@ -405,7 +452,7 @@ This helps medical staff prioritize patients requiring faster attention.
 
 ---
 
-## 11. Smart Queue and Digital Token Management
+## 12. Smart Queue and Digital Token Management
 
 The smart queue module provides:
 
@@ -424,7 +471,7 @@ Patients can view their token status and estimated waiting time through their da
 
 ---
 
-## 12. Emergency Coordination and Response Tracking
+## 13. Emergency Coordination and Response Tracking
 
 The emergency management module supports emergency alerts raised manually or through automatic patient triage.
 
@@ -470,7 +517,7 @@ The notification delivery hook currently supports persisted in-app notifications
 
 ---
 
-## 13. Resource Management
+## 14. Resource Management
 
 The resource management module supports:
 
@@ -486,7 +533,7 @@ Administrators and coordinators can manage resources through their respective in
 
 ---
 
-## 14. Analytics and Administrator Dashboard - B7
+## 15. Analytics and Administrator Dashboard - B7
 
 The B7 release adds a read-only analytics service:
 
@@ -522,7 +569,7 @@ B7 does not add database tables; it reads the existing schema.
 
 ---
 
-## 15. Notification Events
+## 16. Notification Events
 
 | Event | Trigger | Recipients/Channel |
 |---|---|---|
@@ -535,7 +582,7 @@ B7 does not add database tables; it reads the existing schema.
 
 ---
 
-## 16. Automated Testing
+## 17. Automated Testing
 
 The project uses Pytest for automated testing.
 
@@ -561,7 +608,7 @@ The test suite passed after the FastAPI user-management integration.
 
 ---
 
-## 17. Manual Application Verification
+## 18. Manual Application Verification
 
 The following workflows can be used to verify the application:
 
@@ -581,7 +628,7 @@ The following workflows can be used to verify the application:
 
 ---
 
-## 18. Five-Minute Project Demonstration
+## 19. Five-Minute Project Demonstration
 
 A suggested demonstration sequence:
 
@@ -598,7 +645,7 @@ A suggested demonstration sequence:
 
 ---
 
-## 19. Analytics Database Relationships
+## 20. Analytics Database Relationships
 
 ```mermaid
 erDiagram
@@ -621,7 +668,7 @@ erDiagram
 
 ---
 
-## 20. Complete Project Report
+## 21. Complete Project Report
 
 The complete project report is available in:
 

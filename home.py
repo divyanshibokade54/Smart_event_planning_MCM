@@ -62,8 +62,10 @@ def render_public_home() -> None:
         f'<article class="mc-service"><div class="mc-icon">{icons[key]}</div><h3>{title}</h3><p>{description}</p></article>'
         for key, title, description in services
     )
-    login_href = "/login"
-    register_href = "/register"
+    # Keep Streamlit on its root URL so its health and host-config requests
+    # resolve correctly; the query selects the standalone auth screen.
+    login_href = "/?auth=login"
+    register_href = "/?auth=register"
 
     page_html = f"""
         <main class="mc-shell">

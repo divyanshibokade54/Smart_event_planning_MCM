@@ -1,13 +1,21 @@
 """Medical Camp Management System - Main Streamlit Application."""
 
+from urllib.parse import urlparse
+from pathlib import Path
+import runpy
+
 import pandas as pd
 import streamlit as st
 
-from databse.init_db import initialize_database
-from databse.models import UserRole
+from chatbot.chatbot_service import clear_chat_history
+from chatbot.chat_widget import render_chat_widget
+from database.init_db import initialize_database
+from database.models import UserRole
+from home import render_public_home
 from modules.authentication import login_user, register_patient_account
 from modules.dashboard import get_dashboard_metrics
 from modules.emergency_management import get_unread_notification_count
+from utils.auth_navigation import resolve_auth_page
 from utils.db_session import get_session
 
 
@@ -17,7 +25,6 @@ from utils.db_session import get_session
 
 st.set_page_config(
     page_title="Medical Camp Management",
-    page_icon="🏥",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -160,6 +167,7 @@ initialize_database()
 def _set_login_state(user) -> None:
     """Store user information in the current browser session."""
 
+    clear_chat_history(st.session_state)
     st.session_state.update(
         {
             "logged_in": True,
@@ -179,6 +187,7 @@ def _set_login_state(user) -> None:
 def _logout() -> None:
     """Clear login information."""
 
+    clear_chat_history(st.session_state)
     for key in (
         "logged_in",
         "user_id",
@@ -202,7 +211,7 @@ def _render_login() -> None:
     st.markdown(
         """
         <div class="dashboard-header">
-            <h1>🏥 Medical Camp Management</h1>
+            <h1>Medical Camp Management</h1>
             <p>
                 Smart healthcare coordination and medical camp
                 administration platform.
@@ -220,7 +229,7 @@ def _render_login() -> None:
         st.caption("Sign in to access your healthcare workspace.")
 
         login_tab, register_tab = st.tabs(
-            ["🔐 Login", "📝 Patient Registration"]
+            ["Login", "Patient Registration"]
         )
 
         # LOGIN
@@ -674,7 +683,6 @@ def _pages_for_role(role: str):
         icon="🏠",
         default=True,
     )
-
     if role == UserRole.ADMIN.value:
 
         return {
@@ -683,6 +691,7 @@ def _pages_for_role(role: str):
                     "chatbot/chatbot_ui.py",
                      title="Medical Camp Assistant",
                      icon="🤖",
+                     url_path="assistant",
                 ),
                 st.Page(
                     "views/admin/dashboard.py",
@@ -732,6 +741,7 @@ def _pages_for_role(role: str):
                      "chatbot/chatbot_ui.py",
                       title="Medical Camp Assistant",
                       icon="🤖",
+                      url_path="assistant",
                 ),
                 st.Page(
                     "views/admin/6_Live_Queue.py",
@@ -760,6 +770,7 @@ def _pages_for_role(role: str):
                     "chatbot/chatbot_ui.py",
                      title="Medical Camp Assistant",
                      icon="🤖",
+                     url_path="assistant",
                 ),
                 st.Page(
                     "views/doctor/1_Queue.py",
@@ -781,6 +792,7 @@ def _pages_for_role(role: str):
                 "chatbot/chatbot_ui.py",
                  title="Medical Camp Assistant",
                  icon="🤖",
+                 url_path="assistant",
             ),
             st.Page(
                 "views/patient/1_Profile.py",
@@ -811,9 +823,26 @@ def _pages_for_role(role: str):
 # ==========================================================
 
 if not st.session_state.get("logged_in", False):
+    # The entrypoint owns public routing.  The public home is rendered here,
+    # while the dedicated login and registration pages are selected by URL.
+    current_url = getattr(st.context, "url", "")
+    if isinstance(current_url, bytes):
+        current_url = current_url.decode("utf-8", errors="ignore")
+    requested_path = urlparse(str(current_url)).path.rstrip("/").lower()
+    auth_route = str(st.query_params.get("auth", ""))
+    auth_page = resolve_auth_page(requested_path, auth_route)
 
-    _render_login()
+    if auth_page is not None:
+        # st.navigation takes ownership of the page registry after the first
+        # authenticated run. Render public auth screens directly instead of
+        # calling st.switch_page(), which cannot find an unregistered page in
+        # that same browser session.
+        auth_path = Path(__file__).resolve().parent / "pages" / auth_page
+        runpy.run_path(str(auth_path), run_name=f"__auth_{auth_page}__")
+        st.stop()
 
+    render_public_home()
+    render_chat_widget()
     st.stop()
 
 
@@ -851,3 +880,5 @@ navigation = st.navigation(
 )
 
 navigation.run()
+if navigation.url_path != "assistant":
+    render_chat_widget()

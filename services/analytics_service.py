@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from database.models import (
     Bed, CampStatus, Consultation, Doctor, DoctorAllocation, EmergencyAlert,
@@ -135,7 +135,12 @@ def registrations_over_time(db: Session, camp_id: int | None = None) -> pd.DataF
 
 
 def live_emergencies(db: Session, camp_id: int | None = None) -> list[EmergencyAlert]:
-    statement = select(EmergencyAlert).where(EmergencyAlert.status != EmergencyStatus.RESOLVED).order_by(EmergencyAlert.created_at.desc())
+    statement = (
+        select(EmergencyAlert)
+        .options(selectinload(EmergencyAlert.camp))
+        .where(EmergencyAlert.status != EmergencyStatus.RESOLVED)
+        .order_by(EmergencyAlert.created_at.desc())
+    )
     if camp_id is not None:
         statement = statement.where(EmergencyAlert.camp_id == camp_id)
     return list(db.scalars(statement).all())

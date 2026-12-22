@@ -27,8 +27,7 @@ if background_path.exists():
     background_data = base64.b64encode(background_path.read_bytes()).decode("ascii")
     apply_auth_theme(background_data)
 
-if st.button("Back to Home", key="register_back_home"):
-    st.switch_page("pages/home.py")
+st.link_button("Back to Home", "/", type="secondary")
 
 visual_col, form_col = st.columns([1, 1.12], gap="large")
 with visual_col:
@@ -50,9 +49,21 @@ with form_col:
         st.title("Patient Registration")
         st.caption("Create your patient account to register for camps.")
 
-        full_name = st.text_input("Full Name", key="register_full_name")
-        email = st.text_input("Email Address", key="register_email")
-        phone = st.text_input("Phone Number", key="register_phone")
+        full_name = st.text_input(
+            "Full Name",
+            key="register_full_name",
+            autocomplete="off",
+        )
+        email = st.text_input(
+            "Email Address",
+            key="register_email",
+            autocomplete="off",
+        )
+        phone = st.text_input(
+            "Phone Number",
+            key="register_phone",
+            autocomplete="off",
+        )
 
         visible = st.session_state.get("registration_password_visible", False)
         password_col, password_toggle_col = st.columns([4, 1])
@@ -61,6 +72,7 @@ with form_col:
                 "Password",
                 type="default" if visible else "password",
                 key="register_password",
+                autocomplete="off",
             )
         with password_toggle_col:
             st.button(
@@ -76,6 +88,7 @@ with form_col:
                 "Confirm Password",
                 type="default" if visible else "password",
                 key="register_confirm_password",
+                autocomplete="off",
             )
         with confirm_toggle_col:
             st.button(
@@ -89,8 +102,21 @@ with form_col:
             normalized_email = email.strip().lower()
             normalized_phone = phone.strip()
             errors: list[str] = []
-            if not all((full_name.strip(), normalized_email, normalized_phone, password, confirm_password)):
-                errors.append("Complete all fields to continue.")
+            missing_fields = [
+                field_name
+                for field_name, field_value in (
+                    ("Full Name", full_name.strip()),
+                    ("Email Address", normalized_email),
+                    ("Phone Number", normalized_phone),
+                    ("Password", password),
+                    ("Confirm Password", confirm_password),
+                )
+                if not field_value
+            ]
+            if missing_fields:
+                errors.append(
+                    "Enter a value for: " + ", ".join(missing_fields) + "."
+                )
             if normalized_email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", normalized_email):
                 errors.append("Enter a valid email address.")
             phone_digits = re.sub(r"\D", "", normalized_phone)
@@ -127,10 +153,9 @@ with form_col:
 
         if st.session_state.get("registration_successful", False):
             st.success("Registration successful. Please log in.")
-            if st.button("Go to Login", key="register_go_login", use_container_width=True):
-                st.switch_page("pages/login.py")
+            st.link_button("Go to Login", "/?auth=login", type="secondary")
 
         st.markdown(
-            '<p class="auth-page-links">Already registered? <a href="/login">Log in</a></p>',
+            '<p class="auth-page-links">Already registered? <a href="/?auth=login">Log in</a></p>',
             unsafe_allow_html=True,
         )

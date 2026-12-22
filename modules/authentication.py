@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database.models import User, UserRole
+from chatbot.chatbot_service import clear_chat_history
 from services.auth_service import authenticate, change_password, register_user
 
 load_dotenv()
@@ -30,6 +31,7 @@ def email_is_registered(db: Session, email: str) -> bool:
 
 def set_login_session(user: User) -> None:
     """Store the authenticated identity and role in Streamlit session state."""
+    clear_chat_history(st.session_state)
     st.session_state.update(
         {
             "logged_in": True,

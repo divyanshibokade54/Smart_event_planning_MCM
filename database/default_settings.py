@@ -11,6 +11,7 @@ from database.models import SettingValueType
 
 
 DEFAULT_SETTINGS: tuple[tuple[str, str, SettingValueType, str], ...] = (
+    ("camp.public_available_statuses", json.dumps(["PLANNED", "ONGOING"]), SettingValueType.JSON, "Camp lifecycle statuses included in public available and upcoming camp answers."),
     ("queue.aging_minutes", "45", SettingValueType.INTEGER, "Minutes before a NORMAL token ages to the next priority."),
     ("queue.no_show_minutes", "10", SettingValueType.INTEGER, "Minutes after calling before a patient is treated as a no-show."),
     ("queue.default_consultation_minutes", "10", SettingValueType.INTEGER, "Fallback consultation duration before enough real consultations exist."),

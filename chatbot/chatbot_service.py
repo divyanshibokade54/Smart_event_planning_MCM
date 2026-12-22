@@ -1,6 +1,30 @@
 
 import re
 
+
+CHATBOT_MESSAGES_KEY = "chatbot_messages"
+DEFAULT_ASSISTANT_MESSAGE = {
+    "role": "assistant",
+    "content": (
+        "Hello! Welcome to Medical Camp Assistant. "
+        "You can ask me about camps, doctors, resources, registration and tokens."
+    ),
+}
+
+
+def clear_chat_history(session_state) -> None:
+    """Clear the current browser session's assistant conversation."""
+
+    session_state.pop(CHATBOT_MESSAGES_KEY, None)
+
+
+def initialize_chat_history(session_state) -> list[dict[str, str]]:
+    """Return the current conversation, creating the welcome message once."""
+
+    if CHATBOT_MESSAGES_KEY not in session_state:
+        session_state[CHATBOT_MESSAGES_KEY] = [dict(DEFAULT_ASSISTANT_MESSAGE)]
+    return session_state[CHATBOT_MESSAGES_KEY]
+
 from crud.camps import get_all_camps
 from crud.doctors import get_all_doctors
 from crud.resources import get_all_resources

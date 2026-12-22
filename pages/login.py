@@ -16,6 +16,7 @@ from modules.authentication import (
     set_login_session,
 )
 from theme import apply_auth_theme
+from utils.auth_navigation import rerun_app
 from utils.db_session import get_session
 
 
@@ -54,8 +55,7 @@ if background_path.exists():
     background_data = base64.b64encode(background_path.read_bytes()).decode("ascii")
     apply_auth_theme(background_data)
 
-if st.button("Back to Home", key="login_back_home"):
-    st.switch_page("pages/home.py")
+st.link_button("Back to Home", "/", type="secondary")
 
 visual_col, form_col = st.columns([1, 1.12], gap="large")
 with visual_col:
@@ -121,13 +121,11 @@ with form_col:
                         st.error("Invalid username or password.")
                 else:
                     clear_login_failures(email)
-                    # The public home route and each role's default dashboard
-                    # share the default URL, so switching there lets the entrypoint
-                    # rebuild navigation for the authenticated role.
-                    st.switch_page("pages/home.py")
+                    # The entrypoint rebuilds role navigation from this session.
+                    rerun_app()
 
         st.markdown(
-            '<p class="auth-page-links">New patient? <a href="/register">Register here</a></p>',
+            '<p class="auth-page-links">New patient? <a href="/?auth=register">Register here</a></p>',
             unsafe_allow_html=True,
         )
 

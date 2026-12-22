@@ -1,0 +1,20 @@
+{
+  "hinglish_markers": [
+    "aap", "batao", "bataiye", "chahiye", "dikhao", "hai", "hain", "ka", "kaise", "ki", "kya", "ke", "karo", "karna", "meri", "mera", "mere", "mujhe", "mein", "please bata", "bata do", "bata dena", "meri baari", "meri bari"
+  ],
+  "patient_notifications": [
+    "\\bmy notifications?\\b", "\\bmy notifications\\b", "\\bnotifications?\\b", "\\balerts?\\b", "\\bmessages? from (?:the )?camp\\b", "\\bmeri notifications?\\b", "\\bnotifications? dikhao\\b", "\\bmere alerts?\\b", "\\bcamp updates?\\b"
+  ],
+  "patient_registrations": [
+    "\\bmy registrations?\\b", "\\bmy camps?\\b", "\\bregistered camps?\\b", "\\bwhere am i registered\\b", "\\bmeri registrations?\\b", "\\bmaine kin camps? mein register\\b", "\\bmeri booking\\b", "\\bwhich camps? am i registered for\\b", "\\bmy registration status\\b"
+  ],
+  "patient_tokens": [
+    "\\btoken\\b", "\\bqueue position\\b", "\\bqueue status\\b", "\\bmy turn\\b", "\\bmeri baari\\b", "\\bmeri bari\\b", "\\bmera token\\b", "\\bmeri queue\\b", "\\bwaiting time\\b", "\\bwait time\\b", "\\bhow long.*(?:wait|queue|turn)\\b", "\\bmy wait\\b"
+  ],
+  "doctor_camp_allocations": [
+    "\\bdoctor allocation\\b", "\\bdoctor allocations\\b", "\\bdoctors? allocated\\b", "\\bdoctors? assigned\\b", "\\bdoctors? for (?:this |that |the )?camp\\b", "\\bwhich doctors? (?:are )?(?:at|in)\\b", "\\bdoctor.*camp.*\\b", "\\bcamp.*doctors?\\b", "\\bdoctors? there\\b", "\\bdoctor allocation.*\\b"
+  ],
+  "doctor_queue": [
+    "\\bmy queue\\b", "\\bmy patients?\\b", "\\bqueue assigned\\b", "\\bpatients? waiting for me\\b", "\\bmeri queue\\b"
+  ]
+}
